@@ -48,6 +48,9 @@ class MainActivity : AppCompatActivity() {
         }
         context = this.baseContext
         com.junkfood.seal.bubble.BubbleService.restoreIfEnabled(this)
+        lifecycle.addObserver(androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) com.junkfood.seal.util.RoverVault.lock()
+        })
         setContent {
             val cookiesViewModel: CookiesViewModel = viewModel()
 

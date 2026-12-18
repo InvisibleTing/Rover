@@ -38,6 +38,12 @@ class RoverAccessibilityService : AccessibilityService() {
             "分享", "共有", "공유", "поделиться"
         )
 
+        /** Menú de navegadores (Chrome, Samsung Internet, Edge, Brave, Firefox…). */
+        private val MENU_WORDS = listOf(
+            "más opciones", "more options", "personalizar y controlar", "customize and control",
+            "menú principal", "main menu", "menú", "menu", "opciones", "options"
+        )
+
         /** En orden de preferencia: lo más específico primero. */
         private val COPY_WORDS = listOf(
             "copiar enlace", "copy link", "copiar link", "copiar vínculo", "copiar vinculo",
@@ -120,40 +126,60 @@ class RoverAccessibilityService : AccessibilityService() {
         return (target ?: node).performAction(AccessibilityNodeInfo.ACTION_CLICK)
     }
 
+    private data class Step(val words: List<String>, val startsWith: Boolean)
+
+    private val appPlan = listOf(Step(SHARE_WORDS, true), Step(COPY_WORDS, false))
+    private val browserPlan =
+        listOf(Step(MENU_WORDS, true), Step(SHARE_WORDS, true), Step(COPY_WORDS, false))
+
     /**
-     * Pulsa Compartir → Copiar enlace. Llama a [onDone] con true si llegó a pulsar «Copiar enlace».
+     * En apps: Compartir → Copiar enlace. En navegadores: Menú → Compartir → Copiar.
+     * Llama a [onDone] con true si llegó a pulsar «Copiar».
      */
     fun captureLink(onDone: (Boolean) -> Unit) {
         if (busy) return
         val roots = appRoots()
-        val share = find(roots, SHARE_WORDS, startsWith = true)
-        if (share == null || !click(share)) {
+        val plan = when {
+            find(roots, SHARE_WORDS, startsWith = true) != null -> appPlan
+            find(roots, MENU_WORDS, startsWith = true) != null -> browserPlan
+            else -> null
+        }
+        if (plan == null) {
             onDone(false)
             return
         }
         busy = true
-        waitForCopy(System.currentTimeMillis(), onDone)
+        runStep(plan, 0, System.currentTimeMillis(), opened = 0, onDone = onDone)
     }
 
-    private fun waitForCopy(start: Long, onDone: (Boolean) -> Unit) {
-        handler.postDelayed({
-            val copy = find(appRoots(), COPY_WORDS, startsWith = false)
-            when {
-                copy != null -> {
-                    click(copy)
-                    handler.postDelayed({
-                        busy = false
-                        onDone(true)
-                    }, 500)
-                }
-
-                System.currentTimeMillis() - start < 3000 -> waitForCopy(start, onDone)
-                else -> {
-                    performGlobalAction(GLOBAL_ACTION_BACK)
+    private fun runStep(
+        plan: List<Step>,
+        index: Int,
+        start: Long,
+        opened: Int,
+        onDone: (Boolean) -> Unit,
+    ) {
+        val step = plan[index]
+        val node = find(appRoots(), step.words, step.startsWith)
+        if (node != null && click(node)) {
+            if (index == plan.lastIndex) {
+                handler.postDelayed({
                     busy = false
-                    onDone(false)
-                }
+                    onDone(true)
+                }, 500)
+            } else {
+                handler.postDelayed({
+                    runStep(plan, index + 1, System.currentTimeMillis(), opened + 1, onDone)
+                }, 300)
             }
-        }, 250)
+            return
+        }
+        if (System.currentTimeMillis() - start < 3000) {
+            handler.postDelayed({ runStep(plan, index, start, opened, onDone) }, 250)
+        } else {
+            repeat(opened) { performGlobalAction(GLOBAL_ACTION_BACK) }
+            busy = false
+            onDone(false)
+        }
     }
 }

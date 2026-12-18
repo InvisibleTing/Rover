@@ -53,7 +53,7 @@ sealed class Version(
 
 val currentVersion: Version = Version.Stable(
     versionMajor = 0,
-    versionMinor = 4,
+    versionMinor = 5,
     versionPatch = 0,
 )
 
@@ -87,7 +87,7 @@ android {
         applicationId = "io.github.invisibleting.rover"
         minSdk = 21
         targetSdk = 34
-        versionCode = 4000
+        versionCode = 5000
 
         if (splitApks) {
             splits {
@@ -217,6 +217,8 @@ dependencies {
 
     //Coil (For Jetpack Compose)
     implementation(libs.coil.kt.compose)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.ui)
 
     //Serialization
     implementation(libs.kotlinx.serialization.json)

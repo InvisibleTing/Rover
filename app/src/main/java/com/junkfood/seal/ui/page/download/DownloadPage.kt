@@ -1,5 +1,9 @@
 package com.junkfood.seal.ui.page.download
 
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.Lock
+import com.junkfood.seal.util.RoverPrefs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -373,6 +377,8 @@ fun DownloadPageImpl(
     val view = LocalView.current
     val clipboardManager = LocalClipboardManager.current
     var audioOnly by remember { mutableStateOf(EXTRACT_AUDIO.getBoolean()) }
+    var skipDownloaded by remember { mutableStateOf(RoverPrefs.skipDownloaded) }
+    var toVault by remember { mutableStateOf(RoverPrefs.vaultMode) }
 
     val showCancelButton =
         downloaderState is Downloader.State.DownloadingPlaylist || downloaderState is Downloader.State.DownloadingVideo
@@ -490,7 +496,7 @@ fun DownloadPageImpl(
                         ) { url -> onUrlChanged(url) }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(bottom = 16.dp)
+                            modifier = Modifier.padding(bottom = 8.dp)
                         ) {
                             FilledTonalButton(onClick = {
                                 view.slightHapticFeedback()
@@ -523,6 +529,33 @@ fun DownloadPageImpl(
                                     shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
                                 ) { Text(stringResource(R.string.rover_mode_audio)) }
                             }
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(bottom = 12.dp)
+                        ) {
+                            FilterChip(
+                                selected = skipDownloaded,
+                                onClick = {
+                                    skipDownloaded = !skipDownloaded
+                                    RoverPrefs.skipDownloaded = skipDownloaded
+                                },
+                                label = { Text(stringResource(R.string.rover_skip_downloaded)) },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.DoneAll, null, Modifier.size(18.dp))
+                                }
+                            )
+                            FilterChip(
+                                selected = toVault,
+                                onClick = {
+                                    toVault = !toVault
+                                    RoverPrefs.vaultMode = toVault
+                                },
+                                label = { Text(stringResource(R.string.rover_to_vault)) },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.Lock, null, Modifier.size(18.dp))
+                                }
+                            )
                         }
                     }
                 }

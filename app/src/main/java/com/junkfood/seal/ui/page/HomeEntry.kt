@@ -1,5 +1,8 @@
 package com.junkfood.seal.ui.page
 
+import com.junkfood.seal.ui.page.player.PlayerRequest
+import com.junkfood.seal.ui.page.player.RoverPlayerPage
+import com.junkfood.seal.ui.page.vault.VaultPage
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -234,7 +237,27 @@ fun HomeEntry(
                     downloadViewModel = downloadViewModel
                 )
             }
-            animatedComposable(Route.DOWNLOADS) { VideoListPage { onNavigateBack() } }
+            animatedComposable(Route.DOWNLOADS) {
+                VideoListPage(
+                    onOpenPlayer = { path ->
+                        PlayerRequest.path = path
+                        navController.navigate(Route.PLAYER)
+                    },
+                    onOpenVault = { navController.navigate(Route.VAULT) }
+                ) { onNavigateBack() }
+            }
+            animatedComposable(Route.PLAYER) {
+                RoverPlayerPage(path = PlayerRequest.path) { onNavigateBack() }
+            }
+            animatedComposable(Route.VAULT) {
+                VaultPage(
+                    onBack = { onNavigateBack() },
+                    onOpenPlayer = { path ->
+                        PlayerRequest.path = path
+                        navController.navigate(Route.PLAYER)
+                    }
+                )
+            }
             animatedComposable(Route.ACCOUNTS) {
                 AccountsPage(
                     cookiesViewModel = cookiesViewModel,

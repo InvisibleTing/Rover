@@ -329,6 +329,17 @@ object PreferenceUtil {
 
     fun getMaxDownloadRate(): String = MAX_RATE.getString()
 
+    init {
+        // Rover 0.5: una sola vez, vuelve a la paleta de marca (terracota + noche violeta).
+        if (!kv.decodeBool("rover_theme_reset_v1", false)) {
+            kv.encode(DYNAMIC_COLOR, false)
+            kv.encode(HIGH_CONTRAST, false)
+            kv.encode(THEME_COLOR, DEFAULT_SEED_COLOR)
+            kv.encode(PALETTE_STYLE, 0)
+            kv.encode("rover_theme_reset_v1", true)
+        }
+    }
+
     private val mutableAppSettingsStateFlow = MutableStateFlow(
         AppSettings(
             DarkThemePreference(

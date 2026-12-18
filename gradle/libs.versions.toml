@@ -1,4 +1,5 @@
 [versions]
+media3 = "1.2.1"
 accompanist = "0.34.0"
 androidGradlePlugin = "8.5.2"
 androidxComposeBom = "2024.04.00-alpha01"
@@ -41,6 +42,8 @@ youtubedlAndroid = "0.17.1"
 mmkv = "1.3.2"
 androidSvg = "1.4"
 [libraries]
+androidx-media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
+androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
 
 
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "androidxCore" }

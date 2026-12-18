@@ -1,5 +1,7 @@
 package com.junkfood.seal.ui.page.videolist
 
+import androidx.compose.material.icons.outlined.Lock
+import com.junkfood.seal.util.RoverVault
 import VideoStreamSVG
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -138,6 +140,8 @@ private const val TAG = "VideoListPage"
 @Composable
 fun VideoListPage(
     viewModel: VideoListViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
+    onOpenPlayer: (String) -> Unit = {},
+    onOpenVault: () -> Unit = {},
     onNavigateBack: () -> Unit
 ) {
     val viewState by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -273,6 +277,7 @@ fun VideoListPage(
 
     var showRemoveDialog by remember { mutableStateOf(false) }
     var showBottomSheet by remember { mutableStateOf(false) }
+    var toolsPath by remember { mutableStateOf<String?>(null) }
 
     BackHandler(isSelectEnabled || viewState.isSearching) {
         if (isSelectEnabled) {
@@ -300,6 +305,12 @@ fun VideoListPage(
                     )
                 }, actions = {
                     Row {
+                        IconButton(onClick = onOpenVault) {
+                            Icon(
+                                Icons.Outlined.Lock,
+                                stringResource(R.string.rover_vault)
+                            )
+                        }
                         if (fullVideoList.isNotEmpty()) {
                             IconToggleButton(
                                 modifier = Modifier,
@@ -506,7 +517,9 @@ fun VideoListPage(
                                     else selectedItemIds.add(id)
                                 },
                                 onClick = {
-                                    FileUtil.openFile(path = videoPath) {
+                                    if (java.io.File(videoPath).exists() || videoPath.startsWith("content://")) {
+                                        onOpenPlayer(videoPath)
+                                    } else FileUtil.openFile(path = videoPath) {
                                         ToastUtil.makeToastSuspend(App.context.getString(R.string.file_unavailable))
                                     }
                                 }, onLongClick = {
@@ -545,7 +558,22 @@ fun VideoListPage(
                     showBottomSheet = false
                 }
             },
-            onDelete = { showRemoveDialog = true })
+            onDelete = { showRemoveDialog = true },
+            onTools = { toolsPath = currentVideoInfo.videoPath },
+            onMoveToVault = {
+                val info = currentVideoInfo
+                scope.launch {
+                    RoverVault.moveIn(info.videoPath)
+                        .onSuccess {
+                            viewModel.deleteDownloadHistory(listOf(info), deleteFile = false)
+                            ToastUtil.makeToast(App.context.getString(R.string.rover_vault_moved_in))
+                        }
+                        .onFailure { ToastUtil.makeToast(it.message ?: "Error") }
+                }
+            })
+    }
+    toolsPath?.let { path ->
+        RoverToolsDialog(path = path, onDismissRequest = { toolsPath = null })
     }
 
     var deleteFile by remember { mutableStateOf(false) }

@@ -590,7 +590,14 @@ object DownloadUtil {
                     addOption("--concurrent-fragments", concurrentFragments)
                 }
 
-                if (extractAudio || (videoInfo.vcodec == "none")) {
+                if (RoverPrefs.vaultMode) {
+                    pathBuilder.append(RoverPrefs.vaultDir().absolutePath)
+                    if (extractAudio || (videoInfo.vcodec == "none")) addOptionsForAudioDownloads(
+                        id = videoInfo.id,
+                        preferences = downloadPreferences,
+                        playlistUrl = playlistUrl
+                    ) else addOptionsForVideoDownloads(downloadPreferences, url)
+                } else if (extractAudio || (videoInfo.vcodec == "none")) {
                     if (privateDirectory) pathBuilder.append(App.privateDownloadDir)
                     else pathBuilder.append(audioDownloadDir)
                     addOptionsForAudioDownloads(
@@ -605,6 +612,10 @@ object DownloadUtil {
                 }
                 if (sponsorBlock) {
                     addOption("--sponsorblock-remove", sponsorBlockCategory)
+                }
+                // Rover: omitir lo que ya se descargó (perfiles y listas: solo lo nuevo)
+                if (RoverPrefs.skipDownloaded) {
+                    addOption("--download-archive", RoverPrefs.archiveFile().absolutePath)
                 }
 
                 if (createThumbnail) {
@@ -706,7 +717,7 @@ object DownloadUtil {
             FileUtil.scanFileToMediaLibraryPostDownload(
                 title = fileName, downloadDir = downloadPath
             ).run {
-                if (privateMode) Result.success(emptyList())
+                if (privateMode || downloadPath.startsWith(RoverPrefs.vaultDir().absolutePath)) Result.success(emptyList())
                 else Result.success(
                     if (splitByChapter) {
                         insertSplitChapterIntoHistory(videoInfo, this)

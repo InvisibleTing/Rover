@@ -2,6 +2,8 @@
 
 package com.junkfood.seal.ui.page.videolist
 
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.ContentCut
 import android.content.Intent
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -60,6 +62,8 @@ fun VideoDetailDrawer(
     isFileAvailable: Boolean = true,
     onDismissRequest: () -> Unit = {},
     onDelete: () -> Unit = {},
+    onTools: () -> Unit = {},
+    onMoveToVault: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     val view = LocalView.current
@@ -92,6 +96,16 @@ fun VideoDetailDrawer(
             isFileAvailable = isFileAvailable,
             onReDownload = onReDownload,
             onDismissRequest = onDismissRequest,
+            onTools = {
+                view.slightHapticFeedback()
+                onDismissRequest()
+                onTools()
+            },
+            onMoveToVault = {
+                view.slightHapticFeedback()
+                onDismissRequest()
+                onMoveToVault()
+            },
             onDelete = {
                 view.slightHapticFeedback()
                 onDismissRequest()
@@ -136,7 +150,9 @@ fun VideoDetailDrawerImpl(
     onReDownload: (() -> Unit) = {},
     onDelete: () -> Unit = {},
     onOpenLink: () -> Unit = {},
-    onShareFile: () -> Unit = {}
+    onShareFile: () -> Unit = {},
+    onTools: () -> Unit = {},
+    onMoveToVault: () -> Unit = {},
 ) {
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
@@ -201,6 +217,20 @@ fun VideoDetailDrawerImpl(
                     .padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End
             ) {
 
+                if (isFileAvailable) {
+                    OutlinedButtonWithIcon(
+                        modifier = Modifier.padding(start = 12.dp),
+                        onClick = onTools,
+                        icon = Icons.Outlined.ContentCut,
+                        text = stringResource(R.string.rover_tools)
+                    )
+                    OutlinedButtonWithIcon(
+                        modifier = Modifier.padding(start = 12.dp),
+                        onClick = onMoveToVault,
+                        icon = Icons.Outlined.Lock,
+                        text = stringResource(R.string.rover_vault)
+                    )
+                }
                 OutlinedButtonWithIcon(
                     modifier = Modifier.padding(horizontal = 12.dp),
                     onClick = onDelete,

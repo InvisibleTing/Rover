@@ -4,6 +4,8 @@ object Route {
 
     const val HOME = "home"
     const val ACCOUNTS = "accounts"
+    const val PLAYER = "player"
+    const val VAULT = "vault"
     const val DOWNLOADS = "download_history"
     const val PLAYLIST = "playlist"
     const val SETTINGS = "settings"
