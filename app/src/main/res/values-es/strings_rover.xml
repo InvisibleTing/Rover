@@ -26,9 +26,14 @@
     <string name="rover_no_watermark_note">TikTok, Douyin y Kuaishou se descargan siempre sin marca de agua.</string>
     <string name="rover_based_on">Rover está basado en Seal, de JunkFood02 (GPL-3.0), y funciona con yt-dlp.</string>
     <string name="rover_bubble_title">Burbuja flotante</string>
-    <string name="rover_bubble_desc">Copia un enlace en cualquier app y toca la burbuja para descargarlo. Arrástrala para moverla; mantenla presionada para ocultarla.</string>
+    <string name="rover_bubble_desc">Toca la burbuja mientras ves un video para descargarlo. Arrástrala para moverla; mantenla presionada para ocultarla.</string>
     <string name="rover_bubble_notification">Toca la burbuja después de copiar un enlace</string>
     <string name="rover_bubble_hide">Ocultar burbuja</string>
     <string name="rover_bubble_hidden">Burbuja oculta. Actívala de nuevo desde Explorar.</string>
-    <string name="rover_bubble_no_link">Primero copia el enlace de un video y luego toca la burbuja</string>
+    <string name="rover_bubble_no_link">No encontré un enlace. Copia el enlace del video y toca la burbuja otra vez</string>
+    <string name="rover_a11y_label">Rover · detección automática de enlaces</string>
+    <string name="rover_a11y_desc">Al tocar la burbuja de Rover, Rover pulsa Compartir → Copiar enlace en la app que estás viendo (TikTok, YouTube, Instagram, X, Facebook…) y abre la hoja de descarga encima. Rover no lee ni guarda nada más de tu pantalla.</string>
+    <string name="rover_a11y_title">Detección automática</string>
+    <string name="rover_a11y_on">Activada: la burbuja copia el enlace por ti</string>
+    <string name="rover_a11y_off">Desactivada: toca para activar Rover en Accesibilidad</string>
 </resources>

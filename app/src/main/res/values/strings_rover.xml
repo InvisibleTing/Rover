@@ -26,9 +26,14 @@
     <string name="rover_no_watermark_note">TikTok, Douyin and Kuaishou always download without watermark.</string>
     <string name="rover_based_on">Rover is based on Seal by JunkFood02 (GPL-3.0) and powered by yt-dlp.</string>
     <string name="rover_bubble_title">Floating bubble</string>
-    <string name="rover_bubble_desc">Copy a link in any app and tap the bubble to download it. Drag to move, hold to hide.</string>
+    <string name="rover_bubble_desc">Tap the bubble while watching a video to download it. Drag to move it; hold to hide it.</string>
     <string name="rover_bubble_notification">Tap the bubble after copying a link</string>
     <string name="rover_bubble_hide">Hide bubble</string>
     <string name="rover_bubble_hidden">Bubble hidden. Turn it on again from Explore.</string>
-    <string name="rover_bubble_no_link">Copy a video link first, then tap the bubble</string>
+    <string name="rover_bubble_no_link">No link found. Copy the video link and tap the bubble again</string>
+    <string name="rover_a11y_label">Rover · automatic link detection</string>
+    <string name="rover_a11y_desc">When you tap the Rover bubble, Rover presses Share → Copy link in the app you are watching (TikTok, YouTube, Instagram, X, Facebook…) and opens the download sheet on top. Rover does not read or store anything else on your screen.</string>
+    <string name="rover_a11y_title">Automatic detection</string>
+    <string name="rover_a11y_on">On: the bubble copies the link for you</string>
+    <string name="rover_a11y_off">Off: tap to enable Rover in Accessibility</string>
 </resources>

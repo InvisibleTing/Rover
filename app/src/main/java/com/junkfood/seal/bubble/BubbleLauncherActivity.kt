@@ -6,7 +6,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import com.junkfood.seal.MainActivity
 import com.junkfood.seal.QuickDownloadActivity
 import com.junkfood.seal.R
 import com.junkfood.seal.util.matchUrlFromString
@@ -49,9 +48,6 @@ class BubbleLauncherActivity : ComponentActivity() {
             )
         } else {
             Toast.makeText(this, R.string.rover_bubble_no_link, Toast.LENGTH_LONG).show()
-            startActivity(
-                Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
         }
         finish()
         @Suppress("DEPRECATION")

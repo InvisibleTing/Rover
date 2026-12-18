@@ -1,12 +1,15 @@
 package com.junkfood.seal.bubble
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BubbleChart
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +43,7 @@ fun BubbleToggleCard(modifier: Modifier = Modifier) {
         mutableStateOf(FLOATING_BUBBLE.getBoolean(false) && BubbleService.canDrawOverlays(context))
     }
     var waitingForPermission by remember { mutableStateOf(false) }
+    var autoDetect by remember { mutableStateOf(RoverAccessibilityService.isEnabled(context)) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -50,6 +54,7 @@ fun BubbleToggleCard(modifier: Modifier = Modifier) {
                     FLOATING_BUBBLE.updateBoolean(true)
                     BubbleService.start(context)
                 }
+                autoDetect = RoverAccessibilityService.isEnabled(context)
                 // La burbuja puede haberse ocultado desde la notificación o con pulsación larga
                 enabled = FLOATING_BUBBLE.getBoolean(false) && BubbleService.canDrawOverlays(context)
             }
@@ -73,11 +78,12 @@ fun BubbleToggleCard(modifier: Modifier = Modifier) {
         }
     }
 
+    Column(modifier = modifier) {
     Surface(
         onClick = ::toggle,
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -105,4 +111,42 @@ fun BubbleToggleCard(modifier: Modifier = Modifier) {
             Switch(checked = enabled, onCheckedChange = { toggle() })
         }
     }
+    AnimatedVisibility(visible = enabled) {
+        Surface(
+            onClick = {
+                runCatching { context.startActivity(RoverAccessibilityService.settingsIntent()) }
+            },
+            shape = RoundedCornerShape(20.dp),
+            color = if (autoDetect) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.tertiaryContainer,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    if (autoDetect) Icons.Outlined.AutoAwesome else Icons.Outlined.TouchApp,
+                    null
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 16.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.rover_a11y_title),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        text = stringResource(if (autoDetect) R.string.rover_a11y_on else R.string.rover_a11y_off),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
+    }
+}
 }

@@ -268,6 +268,19 @@ class BubbleService : Service() {
     }
 
     private fun openDownloadSheet() {
+        val a11y = RoverAccessibilityService.instance
+        if (a11y == null) {
+            launchSheet()
+            return
+        }
+        bubble?.alpha = 0.45f
+        a11y.captureLink {
+            bubble?.alpha = 0.95f
+            launchSheet()
+        }
+    }
+
+    private fun launchSheet() {
         runCatching {
             startActivity(
                 Intent(this, BubbleLauncherActivity::class.java)

@@ -143,6 +143,18 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Floating bubble to start a download from the copied link" />
         </service>
+        <service
+            android:name=".bubble.RoverAccessibilityService"
+            android:exported="true"
+            android:label="@string/rover_a11y_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/rover_accessibility" />
+        </service>
         <activity
             android:name=".bubble.BubbleLauncherActivity"
             android:excludeFromRecents="true"

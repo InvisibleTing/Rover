@@ -53,7 +53,7 @@ sealed class Version(
 
 val currentVersion: Version = Version.Stable(
     versionMajor = 0,
-    versionMinor = 3,
+    versionMinor = 4,
     versionPatch = 0,
 )
 
@@ -87,7 +87,7 @@ android {
         applicationId = "io.github.invisibleting.rover"
         minSdk = 21
         targetSdk = 34
-        versionCode = 3000
+        versionCode = 4000
 
         if (splitApks) {
             splits {
