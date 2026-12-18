@@ -97,7 +97,7 @@ object DownloadUtil {
 //            addOption("--compat-options", "no-youtube-unavailable-videos")
             addOption("--flat-playlist")
             addOption("--dump-single-json")
-            addOption("-o", BASENAME)
+            addOption("-o", OUTPUT_TEMPLATE_DEFAULT)
             addOption("-R", "1")
             addOption("--socket-timeout", "5")
             downloadPreferences.run {
@@ -142,7 +142,7 @@ object DownloadUtil {
     ): Result<VideoInfo> {
         with(preferences) {
             val request = YoutubeDLRequest(url).apply {
-                addOption("-o", BASENAME)
+                addOption("-o", OUTPUT_TEMPLATE_DEFAULT)
                 if (restrictFilenames) {
                     addOption("--restrict-filenames")
                 }
@@ -682,7 +682,10 @@ object DownloadUtil {
         sdcardUri: String
     ): Result<List<String>> = preferences.run {
         val fileName = preferences.newTitle.ifEmpty {
-            videoInfo.filename ?: videoInfo.requestedDownloads?.firstOrNull()?.filename
+            videoInfo.filename?.let { name ->
+                // Rover: la plantilla de lectura ahora termina en .%(ext)s (exigido por yt-dlp reciente)
+                name.removeSuffix(".${videoInfo.ext}")
+            } ?: videoInfo.requestedDownloads?.firstOrNull()?.filename
             ?: videoInfo.title
         }
 
