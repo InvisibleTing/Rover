@@ -1,5 +1,6 @@
 package com.junkfood.seal.ui.page.settings.appearance
 
+import androidx.compose.material.icons.outlined.AutoAwesome
 import android.os.Build
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -204,6 +205,17 @@ fun AppearancePreferences(
                             PreferenceUtil.switchDynamicColor()
                         })
                 }
+                var introOn by remember {
+                    mutableStateOf(com.junkfood.seal.ui.page.intro.roverIntroEnabled)
+                }
+                PreferenceSwitch(title = stringResource(id = R.string.rover_intro_title),
+                    description = stringResource(id = R.string.rover_intro_desc),
+                    icon = Icons.Outlined.AutoAwesome,
+                    isChecked = introOn,
+                    onClick = {
+                        introOn = !introOn
+                        com.junkfood.seal.ui.page.intro.roverIntroEnabled = introOn
+                    })
                 val isDarkTheme = LocalDarkTheme.current.isDarkTheme()
                 PreferenceSwitchWithDivider(title = stringResource(id = R.string.dark_theme),
                     icon = if (isDarkTheme) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,

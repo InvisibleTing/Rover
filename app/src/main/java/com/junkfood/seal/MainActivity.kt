@@ -1,5 +1,7 @@
 package com.junkfood.seal
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -51,8 +53,15 @@ class MainActivity : AppCompatActivity() {
         lifecycle.addObserver(androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) com.junkfood.seal.util.RoverVault.lock()
         })
+        val launchedFromIcon = savedInstanceState == null &&
+            (intent?.action == null || intent?.action == Intent.ACTION_MAIN)
         setContent {
             val cookiesViewModel: CookiesViewModel = viewModel()
+            var showIntro by androidx.compose.runtime.saveable.rememberSaveable {
+                androidx.compose.runtime.mutableStateOf(
+                    launchedFromIcon && com.junkfood.seal.ui.page.intro.roverIntroEnabled
+                )
+            }
 
             val isUrlSharingTriggered =
                 downloadViewModel.viewStateFlow.collectAsState().value.isUrlSharingTriggered
@@ -63,11 +72,16 @@ class MainActivity : AppCompatActivity() {
                     isHighContrastModeEnabled = LocalDarkTheme.current.isHighContrastModeEnabled,
                     isDynamicColorEnabled = LocalDynamicColorSwitch.current,
                 ) {
-                    HomeEntry(
-                        downloadViewModel = downloadViewModel,
-                        cookiesViewModel = cookiesViewModel,
-                        isUrlShared = isUrlSharingTriggered
-                    )
+                    androidx.compose.foundation.layout.Box {
+                        HomeEntry(
+                            downloadViewModel = downloadViewModel,
+                            cookiesViewModel = cookiesViewModel,
+                            isUrlShared = isUrlSharingTriggered
+                        )
+                        if (showIntro) {
+                            com.junkfood.seal.ui.page.intro.RoverIntro(onFinished = { showIntro = false })
+                        }
+                    }
                 }
             }
 
