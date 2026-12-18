@@ -17,16 +17,16 @@ object RoverPrefs {
 
     var skipDownloaded: Boolean
         get() = SKIP_DOWNLOADED.getBoolean(false)
-        set(value) = SKIP_DOWNLOADED.updateBoolean(value)
+        set(value) { SKIP_DOWNLOADED.updateBoolean(value) }
 
     /** Descargar directo a la bóveda (carpeta privada, fuera de la galería). */
     var vaultMode: Boolean
         get() = VAULT_MODE.getBoolean(false)
-        set(value) = VAULT_MODE.updateBoolean(value)
+        set(value) { VAULT_MODE.updateBoolean(value) }
 
     var vaultBiometric: Boolean
         get() = VAULT_BIOMETRIC.getBoolean(true)
-        set(value) = VAULT_BIOMETRIC.updateBoolean(value)
+        set(value) { VAULT_BIOMETRIC.updateBoolean(value) }
 
     fun archiveFile(): File = File(App.context.filesDir, "rover_archive.txt")
 
@@ -39,7 +39,7 @@ object RoverPrefs {
 
     fun hasVaultPin(): Boolean = VAULT_PIN.getString("").isNotEmpty()
 
-    fun setVaultPin(pin: String) = VAULT_PIN.updateString(hash(pin))
+    fun setVaultPin(pin: String) { VAULT_PIN.updateString(hash(pin)) }
 
     fun checkVaultPin(pin: String): Boolean = hasVaultPin() && VAULT_PIN.getString("") == hash(pin)
 
