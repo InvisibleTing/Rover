@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="rover_tab_explore">Explore</string>
+    <string name="rover_tab_library">Library</string>
+    <string name="rover_tab_accounts">Accounts</string>
+    <string name="rover_tagline">Paste a link from any site. Rover brings the video or audio home.</string>
+    <string name="rover_paste">Paste</string>
+    <string name="rover_mode_video">Video</string>
+    <string name="rover_mode_audio">Audio only</string>
+    <string name="rover_download">Download</string>
+    <string name="rover_clipboard_found">Link detected in your clipboard</string>
+    <string name="rover_use_link">Use it</string>
+    <string name="rover_dismiss">Dismiss</string>
+    <string name="rover_works_with">Works with</string>
+    <string name="rover_more_sites">+1800 sites</string>
+    <string name="rover_login_needed_title">This site asked to sign in</string>
+    <string name="rover_login_needed_desc">Connect your %1$s account in Accounts and try again. Sensitive content on X also needs \"Show sensitive media\" enabled in your X settings.</string>
+    <string name="rover_connect_account">Connect account</string>
+    <string name="rover_accounts_title">My accounts</string>
+    <string name="rover_accounts_desc">Sign in once inside Rover and private, age-restricted or sensitive videos will download as if you were watching them. Your session stays on this phone.</string>
+    <string name="rover_accounts_use">Use my accounts when downloading</string>
+    <string name="rover_connected">Connected</string>
+    <string name="rover_not_connected">Tap to sign in</string>
+    <string name="rover_other_site">Other site</string>
+    <string name="rover_advanced_cookies">Advanced cookie management</string>
+    <string name="rover_no_watermark_note">TikTok, Douyin and Kuaishou always download without watermark.</string>
+    <string name="rover_based_on">Rover is based on Seal by JunkFood02 (GPL-3.0) and powered by yt-dlp.</string>
+</resources>

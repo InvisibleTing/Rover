@@ -296,13 +296,8 @@ fun VideoListPage(
                 title = {
                     Text(
                         modifier = Modifier,
-                        text = stringResource(R.string.downloads_history)
+                        text = stringResource(R.string.rover_tab_library)
                     )
-                },
-                navigationIcon = {
-                    BackButton {
-                        onNavigateBack()
-                    }
                 }, actions = {
                     Row {
                         if (fullVideoList.isNotEmpty()) {

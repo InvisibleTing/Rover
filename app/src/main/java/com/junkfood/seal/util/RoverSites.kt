@@ -1,0 +1,67 @@
+package com.junkfood.seal.util
+
+import androidx.compose.ui.graphics.Color
+
+/** Sitios conocidos por Rover: nombre visible, color de marca, dominios y página de inicio de sesión. */
+data class RoverSite(
+    val name: String,
+    val color: Color,
+    val domains: List<String>,
+    val loginUrl: String,
+)
+
+object RoverSites {
+
+    val known: List<RoverSite> = listOf(
+        RoverSite("X / Twitter", Color(0xFF8E9AAF), listOf("x.com", "twitter.com"), "https://x.com/i/flow/login"),
+        RoverSite("Instagram", Color(0xFFE1306C), listOf("instagram.com"), "https://www.instagram.com/accounts/login/"),
+        RoverSite("Facebook", Color(0xFF1877F2), listOf("facebook.com", "fb.watch"), "https://m.facebook.com/login/"),
+        RoverSite("TikTok", Color(0xFF25F4EE), listOf("tiktok.com", "tiktokv.com"), "https://www.tiktok.com/login"),
+        RoverSite("YouTube", Color(0xFFFF3B30), listOf("youtube.com", "youtu.be"), "https://accounts.google.com/ServiceLogin?service=youtube&continue=https://m.youtube.com"),
+        RoverSite("Bilibili", Color(0xFF00A1D6), listOf("bilibili.com", "b23.tv", "bilibili.tv"), "https://passport.bilibili.com/login"),
+        RoverSite("Reddit", Color(0xFFFF4500), listOf("reddit.com", "redd.it"), "https://www.reddit.com/login/"),
+        RoverSite("Pinterest", Color(0xFFE60023), listOf("pinterest.com", "pin.it"), "https://www.pinterest.com/login/"),
+        RoverSite("Twitch", Color(0xFF9146FF), listOf("twitch.tv"), "https://www.twitch.tv/login"),
+        RoverSite("Vimeo", Color(0xFF1AB7EA), listOf("vimeo.com"), "https://vimeo.com/log_in"),
+        RoverSite("Douyin", Color(0xFFFE2C55), listOf("douyin.com", "iesdouyin.com"), "https://www.douyin.com/"),
+        RoverSite("SoundCloud", Color(0xFFFF7700), listOf("soundcloud.com"), "https://soundcloud.com/signin"),
+    )
+
+    /** Sitios que se muestran en la pantalla «Mis cuentas». */
+    val accountSites: List<RoverSite> = known.take(8)
+
+    fun hostOf(url: String?): String? =
+        url?.trim()?.let {
+            Regex("""^[a-zA-Z]+://([^/:?#]+)""").find(it)?.groupValues?.getOrNull(1)?.lowercase()
+        }
+
+    private fun matches(host: String, domain: String) = host == domain || host.endsWith(".$domain")
+
+    fun siteOf(url: String?): RoverSite? {
+        val host = hostOf(url) ?: return null
+        return known.firstOrNull { site -> site.domains.any { matches(host, it) } }
+    }
+
+    /** Nombre legible del sitio del enlace (o el dominio si no es conocido). */
+    fun displayName(url: String?): String? =
+        siteOf(url)?.name ?: hostOf(url)?.removePrefix("www.")?.removePrefix("m.")
+
+    fun isConnected(site: RoverSite, cookieDomains: Collection<String>): Boolean =
+        cookieDomains.any { raw ->
+            val d = raw.trimStart('.').lowercase()
+            site.domains.any { matches(d, it) }
+        }
+
+    private val loginHints = listOf(
+        "login", "log in", "sign in", "cookies", "authentication", "private", "age",
+        "nsfw", "sensitive", "unavailable", "requires", "rate-limit", "rate limit", "403",
+    )
+
+    /** ¿El error parece de sesión/permiso? Entonces Rover ofrece conectar la cuenta. */
+    fun looksLikeLoginError(report: String?, url: String?): Boolean {
+        val site = siteOf(url) ?: return false
+        if (site !in accountSites) return false
+        val text = report?.lowercase() ?: return false
+        return loginHints.any { it in text }
+    }
+}

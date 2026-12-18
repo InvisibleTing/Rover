@@ -57,11 +57,8 @@ import com.junkfood.seal.util.ToastUtil
 
 private const val releaseURL = "https://github.com/InvisibleTing/Rover/releases"
 private const val repoUrl = "https://github.com/InvisibleTing/Rover"
-const val weblate = "https://hosted.weblate.org/engage/seal/"
+const val weblate = "https://github.com/InvisibleTing/Rover/issues"
 private const val githubIssueUrl = "https://github.com/InvisibleTing/Rover/issues"
-private const val telegramChannelUrl = "https://t.me/seal_app"
-private const val matrixSpaceUrl = "https://matrix.to/#/#seal-space:matrix.org"
-private const val githubSponsor = "https://github.com/sponsors/JunkFood02"
 private const val TAG = "AboutPage"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -132,30 +129,6 @@ fun AboutPage(
                     description = stringResource(R.string.github_issue_desc),
                     icon = Icons.Outlined.ContactSupport,
                 ) { openUrl(githubIssueUrl) }
-            }
-            item {
-                PreferenceItem(
-                    title = stringResource(id = R.string.sponsor),
-                    description = stringResource(id = R.string.sponsor_desc),
-                    icon = Icons.Outlined.VolunteerActivism
-                ) {
-//                    openUrl(githubSponsor)
-                    onNavigateToDonatePage()
-                }
-            }
-            item {
-                PreferenceItem(
-                    title = stringResource(R.string.telegram_channel),
-                    description = telegramChannelUrl,
-                    icon = painterResource(id = R.drawable.icons8_telegram_app)
-                ) { openUrl(telegramChannelUrl) }
-            }
-            item {
-                PreferenceItem(
-                    title = stringResource(R.string.matrix_space),
-                    description = matrixSpaceUrl,
-                    icon = painterResource(id = R.drawable.icons8_matrix)
-                ) { openUrl(matrixSpaceUrl) }
             }
             item {
                 PreferenceItem(

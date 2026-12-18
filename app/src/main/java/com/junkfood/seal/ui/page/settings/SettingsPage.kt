@@ -140,7 +140,7 @@ fun SettingsPage(
                     }
                 }
             }
-            if (!showBatteryHint && showSponsorMessage > 30)
+            if (false)
                 item {
                     PreferencesHintCard(
                         title = stringResource(id = R.string.sponsor),

@@ -1,5 +1,23 @@
 package com.junkfood.seal.ui.page.download
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.junkfood.seal.util.EXTRACT_AUDIO
+import com.junkfood.seal.util.RoverSites
+import com.junkfood.seal.util.matchUrlFromString
 import android.Manifest
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
@@ -130,6 +148,7 @@ fun DownloadPage(
     navigateToFormatPage: () -> Unit = {},
     onNavigateToTaskList: () -> Unit = {},
     onNavigateToCookieGeneratorPage: (String) -> Unit = {},
+    onNavigateToAccounts: () -> Unit = {},
     downloadViewModel: DownloadViewModel = hiltViewModel(),
 ) {
 
@@ -245,6 +264,25 @@ fun DownloadPage(
         downloadCallback()
     }
 
+    // Rover: detectar un enlace en el portapapeles al volver a la app
+    var clipboardUrl by remember { mutableStateOf("") }
+    var dismissedClipboardUrl by rememberSaveable { mutableStateOf("") }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                view.postDelayed({
+                    val text = runCatching { clipboardManager.getText()?.text }.getOrNull().orEmpty()
+                    val found = matchUrlFromString(text)
+                    clipboardUrl =
+                        if (found.isNotEmpty() && found != dismissedClipboardUrl) found else ""
+                }, 400)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val showVideoCard by remember(downloaderState) {
         mutableStateOf(
             !PreferenceUtil.getValue(DISABLE_PREVIEW)
@@ -279,7 +317,19 @@ fun DownloadPage(
                 Downloader.cancelDownload()
             },
             onVideoCardClicked = { Downloader.openDownloadResult() },
-            onUrlChanged = { url -> downloadViewModel.updateUrl(url) }) {}
+            onUrlChanged = { url -> downloadViewModel.updateUrl(url) },
+            onNavigateToAccounts = onNavigateToAccounts,
+            clipboardUrl = clipboardUrl,
+            onUseClipboardUrl = {
+                downloadViewModel.updateUrl(clipboardUrl)
+                dismissedClipboardUrl = clipboardUrl
+                clipboardUrl = ""
+                downloadCallback()
+            },
+            onDismissClipboardUrl = {
+                dismissedClipboardUrl = clipboardUrl
+                clipboardUrl = ""
+            }) {}
 
 
         DownloadSettingDialog(useDialog = useDialog,
@@ -294,9 +344,7 @@ fun DownloadPage(
 
 }
 
-@OptIn(
-    ExperimentalMaterial3Api::class
-)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadPageImpl(
     downloaderState: Downloader.State,
@@ -316,61 +364,26 @@ fun DownloadPageImpl(
     onVideoCardClicked: () -> Unit = {},
     onUrlChanged: (String) -> Unit = {},
     isPreview: Boolean = false,
+    onNavigateToAccounts: () -> Unit = {},
+    clipboardUrl: String = "",
+    onUseClipboardUrl: () -> Unit = {},
+    onDismissClipboardUrl: () -> Unit = {},
     content: @Composable () -> Unit
 ) {
     val view = LocalView.current
     val clipboardManager = LocalClipboardManager.current
+    var audioOnly by remember { mutableStateOf(EXTRACT_AUDIO.getBoolean()) }
 
     val showCancelButton =
         downloaderState is Downloader.State.DownloadingPlaylist || downloaderState is Downloader.State.DownloadingVideo
     Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
-        TopAppBar(title = {}, modifier = Modifier.padding(horizontal = 8.dp), navigationIcon = {
-            TooltipBox(
-                state = rememberTooltipState(),
-                positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
-                tooltip = {
-                    PlainTooltip {
-                        Text(text = stringResource(id = R.string.settings))
-                    }
-                }) {
-                IconButton(
-                    onClick = {
+        TopAppBar(title = {}, modifier = Modifier.padding(horizontal = 8.dp), actions = {
+            if (processCount > 0) {
+                BadgedBox(badge = { Badge { Text("$processCount") } }) {
+                    IconButton(onClick = {
                         view.slightHapticFeedback()
-                        navigateToSettings()
-                    },
-                    modifier = Modifier
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Settings,
-                        contentDescription = stringResource(id = R.string.settings)
-                    )
-                }
-            }
-
-        }, actions = {
-            BadgedBox(badge = {
-                if (processCount > 0)
-                    Badge(
-                        modifier = Modifier.offset(
-                            x = (-16).dp,
-                            y = (8).dp
-                        )
-                    ) { Text("$processCount") }
-            }) {
-                TooltipBox(state = rememberTooltipState(),
-                    positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
-                    tooltip = {
-                        PlainTooltip {
-                            Text(text = stringResource(id = R.string.running_tasks))
-                        }
+                        onNavigateToTaskList()
                     }) {
-                    IconButton(
-                        onClick = {
-                            view.slightHapticFeedback()
-                            onNavigateToTaskList()
-                        },
-                        modifier = Modifier
-                    ) {
                         Icon(
                             imageVector = Icons.Outlined.Terminal,
                             contentDescription = stringResource(id = R.string.running_tasks)
@@ -378,32 +391,22 @@ fun DownloadPageImpl(
                     }
                 }
             }
-            TooltipBox(state = rememberTooltipState(),
-                positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
-                tooltip = {
-                    PlainTooltip {
-                        Text(text = stringResource(id = R.string.downloads_history))
-                    }
-                }) {
-                IconButton(
-                    onClick = {
-                        view.slightHapticFeedback()
-                        navigateToDownloads()
-                    },
-                    modifier = Modifier
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Subscriptions,
-                        contentDescription = stringResource(id = R.string.downloads_history)
-                    )
-                }
+            IconButton(onClick = {
+                view.slightHapticFeedback()
+                navigateToSettings()
+            }) {
+                Icon(
+                    imageVector = Icons.Outlined.Settings,
+                    contentDescription = stringResource(id = R.string.settings)
+                )
             }
         })
     }, floatingActionButton = {
-        FABs(
-            modifier = with(receiver = Modifier) { if (showDownloadProgress) this else this.imePadding() },
-            downloadCallback = downloadCallback,
-            pasteCallback = pasteCallback
+        ExtendedFloatingActionButton(
+            onClick = downloadCallback,
+            icon = { Icon(Icons.Outlined.FileDownload, contentDescription = null) },
+            text = { Text(stringResource(R.string.rover_download)) },
+            modifier = if (showDownloadProgress) Modifier else Modifier.imePadding()
         )
     }) {
         Column(
@@ -411,67 +414,143 @@ fun DownloadPageImpl(
                 .padding(it)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
         ) {
-            TitleWithProgressIndicator(
-                showProgressIndicator = downloaderState is Downloader.State.FetchingInfo,
-                isDownloadingPlaylist = downloaderState is Downloader.State.DownloadingPlaylist,
-                showDownloadText = showCancelButton,
-                currentIndex = downloaderState.run { if (this is Downloader.State.DownloadingPlaylist) currentItem else 0 },
-                downloadItemCount = downloaderState.run { if (this is Downloader.State.DownloadingPlaylist) itemCount else 0 },
+            // Encabezado Quetzal: nombre en serif, mayúsculas con tracking
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.app_name).uppercase(),
+                    style = MaterialTheme.typography.displaySmall.copy(letterSpacing = 3.sp),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                AnimatedVisibility(visible = downloaderState is Downloader.State.FetchingInfo) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .padding(start = 14.dp)
+                            .size(18.dp),
+                        strokeWidth = 3.dp
+                    )
+                }
+            }
+            Text(
+                text = when {
+                    downloaderState is Downloader.State.DownloadingPlaylist -> stringResource(R.string.playlist_indicator_text).format(
+                        downloaderState.currentItem, downloaderState.itemCount
+                    )
+
+                    showCancelButton -> stringResource(R.string.downloading_indicator_text)
+                    else -> stringResource(R.string.rover_tagline)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp, bottom = 16.dp)
             )
 
+            AnimatedVisibility(visible = clipboardUrl.isNotEmpty() && clipboardUrl != viewState.url) {
+                ClipboardSuggestion(
+                    url = clipboardUrl,
+                    onUse = onUseClipboardUrl,
+                    onDismiss = onDismissClipboardUrl
+                )
+            }
 
-            Column(
-                Modifier
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 24.dp)
-            ) {
-                with(taskState) {
-                    AnimatedVisibility(
-                        visible = showDownloadProgress && showVideoCard
-                    ) {
-                        Box() {
-                            VideoCard(
-                                modifier = Modifier,
-                                title = title,
-                                author = uploader,
-                                thumbnailUrl = thumbnailUrl,
-                                progress = progress,
-                                showCancelButton = downloaderState is Downloader.State.DownloadingPlaylist || downloaderState is Downloader.State.DownloadingVideo,
-                                onCancel = cancelCallback,
-                                fileSizeApprox = fileSizeApprox,
-                                duration = duration,
-                                onClick = onVideoCardClicked,
-                                isPreview = isPreview
-                            )
-
-                        }
-                    }
-                    InputUrl(
-                        url = viewState.url,
-                        progress = progress,
-                        showDownloadProgress = showDownloadProgress && !showVideoCard,
-                        error = errorState != Downloader.ErrorState.None,
-                        showCancelButton = showCancelButton && !showVideoCard,
-                        onCancel = cancelCallback,
-                        onDone = downloadCallback,
-                    ) { url -> onUrlChanged(url) }
-                    AnimatedVisibility(
-                        modifier = Modifier.fillMaxWidth(),
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut(),
-                        visible = progressText.isNotEmpty() && showOutput
-                    ) {
-                        Text(
-                            modifier = Modifier.padding(bottom = 12.dp),
-                            text = progressText,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodyMedium
+            with(taskState) {
+                AnimatedVisibility(visible = showDownloadProgress && showVideoCard) {
+                    Box(modifier = Modifier.padding(bottom = 12.dp)) {
+                        VideoCard(
+                            modifier = Modifier,
+                            title = title,
+                            author = uploader,
+                            thumbnailUrl = thumbnailUrl,
+                            progress = progress,
+                            showCancelButton = showCancelButton,
+                            onCancel = cancelCallback,
+                            fileSizeApprox = fileSizeApprox,
+                            duration = duration,
+                            onClick = onVideoCardClicked,
+                            isPreview = isPreview
                         )
                     }
                 }
-                AnimatedVisibility(visible = errorState != Downloader.ErrorState.None) {
+
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        InputUrl(
+                            url = viewState.url,
+                            progress = progress,
+                            showDownloadProgress = showDownloadProgress && !showVideoCard,
+                            error = errorState != Downloader.ErrorState.None,
+                            showCancelButton = showCancelButton && !showVideoCard,
+                            onCancel = cancelCallback,
+                            onDone = downloadCallback,
+                        ) { url -> onUrlChanged(url) }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(bottom = 16.dp)
+                        ) {
+                            FilledTonalButton(onClick = {
+                                view.slightHapticFeedback()
+                                pasteCallback()
+                            }) {
+                                Icon(
+                                    Icons.Outlined.ContentPaste,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.rover_paste))
+                            }
+                            Spacer(Modifier.weight(1f))
+                            SingleChoiceSegmentedButtonRow {
+                                SegmentedButton(
+                                    selected = !audioOnly,
+                                    onClick = {
+                                        audioOnly = false
+                                        EXTRACT_AUDIO.updateBoolean(false)
+                                    },
+                                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
+                                ) { Text(stringResource(R.string.rover_mode_video)) }
+                                SegmentedButton(
+                                    selected = audioOnly,
+                                    onClick = {
+                                        audioOnly = true
+                                        EXTRACT_AUDIO.updateBoolean(true)
+                                    },
+                                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+                                ) { Text(stringResource(R.string.rover_mode_audio)) }
+                            }
+                        }
+                    }
+                }
+
+                AnimatedVisibility(
+                    modifier = Modifier.fillMaxWidth(),
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                    visible = progressText.isNotEmpty() && showOutput
+                ) {
+                    Text(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        text = progressText,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = errorState != Downloader.ErrorState.None) {
+                Column {
+                    if (RoverSites.looksLikeLoginError(errorState.report, errorState.url)) {
+                        LoginHelpCard(
+                            siteName = RoverSites.displayName(errorState.url) ?: "",
+                            onConnect = onNavigateToAccounts
+                        )
+                    }
                     ErrorMessage(
                         title = errorState.title,
                         errorReport = errorState.report
@@ -481,24 +560,124 @@ fun DownloadPageImpl(
                         ToastUtil.makeToast(R.string.error_copied)
                     }
                 }
-                content()
-//                val output = Downloader.mutableProcessOutput
-//                LazyRow() {
-//                    items(output.toList()) { entry ->
-//                        TextField(
-//                            value = entry.second,
-//                            label = { Text(entry.first) },
-//                            onValueChange = {},
-//                            readOnly = true,
-//                            minLines = 10,
-//                            maxLines = 10,
-//                        )
-//                    }
-//                }
-//                    PreviewFormat()
-                NavigationBarSpacer()
-                Spacer(modifier = Modifier.height(160.dp))
             }
+
+            Text(
+                text = stringResource(R.string.rover_works_with),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 28.dp, bottom = 8.dp)
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(RoverSites.known) { site ->
+                    SuggestionChip(
+                        onClick = {},
+                        label = { Text(site.name) },
+                        icon = {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(site.color)
+                            )
+                        }
+                    )
+                }
+                item {
+                    SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.rover_more_sites)) })
+                }
+            }
+            Text(
+                text = stringResource(R.string.rover_no_watermark_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+            content()
+            NavigationBarSpacer()
+            Spacer(modifier = Modifier.height(120.dp))
+        }
+    }
+}
+
+@Composable
+private fun ClipboardSuggestion(url: String, onUse: () -> Unit, onDismiss: () -> Unit) {
+    val site = RoverSites.siteOf(url)
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(site?.color ?: MaterialTheme.colorScheme.primary)
+                )
+                Text(
+                    text = stringResource(R.string.rover_clipboard_found),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(start = 10.dp)
+                )
+            }
+            Text(
+                text = RoverSites.displayName(url) ?: url,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            Text(
+                text = url,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(modifier = Modifier.align(Alignment.End).padding(top = 8.dp)) {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.rover_dismiss)) }
+                Spacer(Modifier.width(8.dp))
+                FilledTonalButton(onClick = onUse) {
+                    Icon(Icons.Outlined.FileDownload, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.rover_download))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoginHelpCard(siteName: String, onConnect: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.rover_login_needed_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer
+            )
+            Text(
+                text = stringResource(R.string.rover_login_needed_desc, siteName),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            FilledTonalButton(
+                onClick = onConnect,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(top = 8.dp)
+            ) { Text(stringResource(R.string.rover_connect_account)) }
         }
     }
 }

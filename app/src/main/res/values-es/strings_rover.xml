@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rover_tab_explore">Explorar</string>
+    <string name="rover_tab_library">Biblioteca</string>
+    <string name="rover_tab_accounts">Cuentas</string>
+    <string name="rover_tagline">Pega un enlace de cualquier sitio. Rover trae el video o el audio a casa.</string>
+    <string name="rover_paste">Pegar</string>
+    <string name="rover_mode_video">Video</string>
+    <string name="rover_mode_audio">Solo audio</string>
+    <string name="rover_download">Descargar</string>
+    <string name="rover_clipboard_found">Enlace detectado en el portapapeles</string>
+    <string name="rover_use_link">Usar</string>
+    <string name="rover_dismiss">Descartar</string>
+    <string name="rover_works_with">Funciona con</string>
+    <string name="rover_more_sites">+1800 sitios</string>
+    <string name="rover_login_needed_title">Este sitio pide iniciar sesión</string>
+    <string name="rover_login_needed_desc">Conecta tu cuenta de %1$s en Cuentas y vuelve a intentarlo. El contenido sensible de X además necesita activar «Mostrar contenido sensible» en la configuración de X.</string>
+    <string name="rover_connect_account">Conectar cuenta</string>
+    <string name="rover_accounts_title">Mis cuentas</string>
+    <string name="rover_accounts_desc">Inicia sesión una vez dentro de Rover y los videos privados, con restricción de edad o sensibles se descargarán como si los estuvieras viendo. Tu sesión se queda en este teléfono.</string>
+    <string name="rover_accounts_use">Usar mis cuentas al descargar</string>
+    <string name="rover_connected">Conectada</string>
+    <string name="rover_not_connected">Toca para iniciar sesión</string>
+    <string name="rover_other_site">Otro sitio</string>
+    <string name="rover_advanced_cookies">Gestión avanzada de cookies</string>
+    <string name="rover_no_watermark_note">TikTok, Douyin y Kuaishou se descargan siempre sin marca de agua.</string>
+    <string name="rover_based_on">Rover está basado en Seal, de JunkFood02 (GPL-3.0), y funciona con yt-dlp.</string>
+</resources>

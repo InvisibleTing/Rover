@@ -1,5 +1,23 @@
 package com.junkfood.seal.ui.page
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.ManageAccounts
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.junkfood.seal.ui.page.accounts.AccountsPage
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -137,10 +155,51 @@ fun HomeEntry(
             navController.popBackStack(route = Route.HOME, inclusive = false, saveState = true)
         }
     }
+    // Rover: navegación inferior con tres pestañas
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val tabs = listOf(
+        Triple(Route.HOME, R.string.rover_tab_explore, Icons.Outlined.Explore),
+        Triple(Route.DOWNLOADS, R.string.rover_tab_library, Icons.Outlined.VideoLibrary),
+        Triple(Route.ACCOUNTS, R.string.rover_tab_accounts, Icons.Outlined.ManageAccounts),
+    )
+    val showBottomBar = tabs.any { it.first == currentRoute }
+    val navigateToTab: (String) -> Unit = { route ->
+        if (currentRoute != route) navController.navigate(route) {
+            popUpTo(Route.HOME) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = expandVertically(),
+                exit = shrinkVertically()
+            ) {
+                NavigationBar {
+                    tabs.forEach { (route, label, icon) ->
+                        NavigationBarItem(
+                            selected = currentRoute == route,
+                            onClick = { navigateToTab(route) },
+                            icon = { Icon(icon, contentDescription = null) },
+                            label = { Text(stringResource(label)) }
+                        )
+                    }
+                }
+            }
+        }
+    ) { scaffoldPadding ->
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .padding(scaffoldPadding)
+            .consumeWindowInsets(scaffoldPadding)
     ) {
 
         NavHost(
@@ -158,7 +217,7 @@ fun HomeEntry(
         ) {
             animatedComposable(Route.HOME) {
                 DownloadPage(
-                    navigateToDownloads = { navController.navigate(Route.DOWNLOADS) },
+                    navigateToDownloads = { navigateToTab(Route.DOWNLOADS) },
                     navigateToSettings = {
                         navController.navigate(Route.SETTINGS) {
                             launchSingleTop = true
@@ -171,10 +230,21 @@ fun HomeEntry(
                         cookiesViewModel.updateUrl(it)
                         navController.navigate(Route.COOKIE_GENERATOR_WEBVIEW)
                     },
+                    onNavigateToAccounts = { navigateToTab(Route.ACCOUNTS) },
                     downloadViewModel = downloadViewModel
                 )
             }
             animatedComposable(Route.DOWNLOADS) { VideoListPage { onNavigateBack() } }
+            animatedComposable(Route.ACCOUNTS) {
+                AccountsPage(
+                    cookiesViewModel = cookiesViewModel,
+                    onOpenLogin = { navController.navigate(Route.COOKIE_GENERATOR_WEBVIEW) },
+                    onOpenAdvanced = { navController.navigate(Route.COOKIE_PROFILE) },
+                    onOpenSettings = {
+                        navController.navigate(Route.SETTINGS) { launchSingleTop = true }
+                    }
+                )
+            }
             animatedComposableVariant(Route.TASK_LIST) {
                 TaskListPage(
                     onNavigateBack = onNavigateBack,
@@ -288,6 +358,7 @@ fun HomeEntry(
                 downloadStatus = currentDownloadStatus
             )
         }
+    }
     }
 }
 

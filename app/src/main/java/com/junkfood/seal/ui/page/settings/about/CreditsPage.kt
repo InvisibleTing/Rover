@@ -69,6 +69,8 @@ fun CreditsPage(onNavigateBack: () -> Unit) {
     )
 
     val creditsList = listOf(
+        Credit("Seal (JunkFood02) — base de Rover", GPL_V3, "https://github.com/JunkFood02/Seal"),
+        Credit("DejaVu Serif", "Bitstream Vera License", "https://dejavu-fonts.github.io/"),
         Credit("Android Jetpack", APACHE_V2, jetpack),
         Credit("Kotlin", APACHE_V2, kotlin),
         Credit("youtubedl-android", GPL_V3, youtubedlAndroidUrl),
