@@ -63,7 +63,7 @@ jobs:
               -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
               -DANDROID_ABI=$abi -DANDROID_PLATFORM=android-21 \
               -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
-            cmake --build /tmp/qjs-$abi --target qjs -j4
+            cmake --build /tmp/qjs-$abi --target qjs_exe -j4
             mkdir -p app/src/main/jniLibs/$abi
             cp /tmp/qjs-$abi/qjs app/src/main/jniLibs/$abi/libqjs.so
           done
