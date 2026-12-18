@@ -72,4 +72,9 @@
     <string name="rover_vault_moved_out">Moved to Download/Rover</string>
     <string name="rover_vault_moved_in">Moved to the vault</string>
     <string name="rover_vault_delete_title">Delete permanently?</string>
+    <string name="rover_already_title">You already have this video</string>
+    <string name="rover_already_desc">Rover did not download it again because \"Skip downloaded\" is on.</string>
+    <string name="rover_already_again">Download again</string>
+    <string name="rover_already_library">Open Library</string>
+    <string name="rover_already_toast">Already downloaded: %1$s</string>
 </resources>

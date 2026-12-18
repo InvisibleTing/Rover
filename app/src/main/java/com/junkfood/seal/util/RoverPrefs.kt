@@ -30,6 +30,24 @@ object RoverPrefs {
 
     fun archiveFile(): File = File(App.context.filesDir, "rover_archive.txt")
 
+    /** true mientras se ejecuta una descarga pedida con «Descargar de nuevo». */
+    @Volatile
+    var archiveBypassActive: Boolean = false
+
+    /** «Descargar de nuevo»: ignora el registro de descargas solo para la próxima descarga. */
+    @Volatile
+    var bypassArchiveOnce: Boolean = false
+
+    /** Mismo formato que yt-dlp: «<extractor en minúsculas> <id>». */
+    fun isInArchive(extractorKey: String?, id: String?): Boolean {
+        if (extractorKey.isNullOrBlank() || id.isNullOrBlank()) return false
+        val file = archiveFile()
+        if (!file.exists()) return false
+        val key = "${extractorKey.lowercase()} $id"
+        return runCatching { file.useLines { lines -> lines.any { it.trim() == key } } }
+            .getOrDefault(false)
+    }
+
     fun vaultDir(): File = File(App.context.filesDir, "vault").apply { mkdirs() }
 
     private fun hash(pin: String): String =

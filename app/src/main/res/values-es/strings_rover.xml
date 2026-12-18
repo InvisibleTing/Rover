@@ -72,4 +72,9 @@
     <string name="rover_vault_moved_out">Movido a Download/Rover</string>
     <string name="rover_vault_moved_in">Movido a la bóveda</string>
     <string name="rover_vault_delete_title">¿Eliminar para siempre?</string>
+    <string name="rover_already_title">Ya tienes este video</string>
+    <string name="rover_already_desc">Rover no lo volvió a bajar porque «Omitir ya descargados» está activado.</string>
+    <string name="rover_already_again">Descargar de nuevo</string>
+    <string name="rover_already_library">Ver en Biblioteca</string>
+    <string name="rover_already_toast">Ya descargado: %1$s</string>
 </resources>

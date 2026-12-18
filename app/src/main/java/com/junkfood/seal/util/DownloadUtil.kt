@@ -614,7 +614,7 @@ object DownloadUtil {
                     addOption("--sponsorblock-remove", sponsorBlockCategory)
                 }
                 // Rover: omitir lo que ya se descargó (perfiles y listas: solo lo nuevo)
-                if (RoverPrefs.skipDownloaded) {
+                if (RoverPrefs.skipDownloaded && !RoverPrefs.archiveBypassActive) {
                     addOption("--download-archive", RoverPrefs.archiveFile().absolutePath)
                 }
 

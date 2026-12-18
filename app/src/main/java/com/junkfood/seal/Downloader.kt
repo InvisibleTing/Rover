@@ -1,5 +1,6 @@
 package com.junkfood.seal
 
+import com.junkfood.seal.util.RoverPrefs
 import android.app.PendingIntent
 import android.util.Log
 import androidx.annotation.CheckResult
@@ -66,12 +67,17 @@ object Downloader {
         data class FetchInfoError(override val url: String, override val report: String) :
             ErrorState(url = url, report = report)
 
+        /** Rover: el video ya estaba en el registro de descargas («Omitir ya descargados»). */
+        data class AlreadyDownloaded(override val url: String, val videoTitle: String) :
+            ErrorState(url = url, report = videoTitle)
+
         data object None : ErrorState()
 
         val title: String
             @Composable get() = when (this) {
                 is DownloadError -> stringResource(id = R.string.download_error_msg)
                 is FetchInfoError -> stringResource(id = R.string.fetch_info_error_msg)
+                is AlreadyDownloaded -> stringResource(id = R.string.rover_already_title)
                 None -> ""
             }
     }
@@ -298,6 +304,22 @@ object Downloader {
         mutableErrorState.update { ErrorState.FetchInfoError(url, errorReport) }
     }
 
+    private fun alreadyDownloaded(url: String, title: String) {
+        mutableErrorState.update { ErrorState.AlreadyDownloaded(url, title) }
+    }
+
+    /** Rover: true si hay que saltar este video porque ya está en el registro. */
+    private fun shouldSkipAsDownloaded(videoInfo: VideoInfo): Boolean {
+        if (RoverPrefs.bypassArchiveOnce) {
+            RoverPrefs.bypassArchiveOnce = false
+            RoverPrefs.archiveBypassActive = true
+            return false
+        }
+        RoverPrefs.archiveBypassActive = false
+        if (!RoverPrefs.skipDownloaded) return false
+        return RoverPrefs.isInArchive(videoInfo.extractorKey, videoInfo.id)
+    }
+
     private fun downloadError(url: String, errorReport: String) {
         mutableErrorState.update { ErrorState.DownloadError(url, errorReport) }
     }
@@ -337,6 +359,12 @@ object Downloader {
                     )
                 }
                 .onSuccess { videoInfo ->
+                    if (shouldSkipAsDownloaded(videoInfo)) {
+                        ToastUtil.makeToastSuspend(
+                            context.getString(R.string.rover_already_toast, videoInfo.title)
+                        )
+                        return@onSuccess
+                    }
                     val taskId = videoInfo.id + downloadPreferences.hashCode()
                     val notificationId = taskId.toNotificationId()
                     ToastUtil.makeToastSuspend(
@@ -491,9 +519,18 @@ object Downloader {
     ): Result<List<String>> {
 
         Log.d(TAG, preferences.subtitleLanguage)
+        val isDownloadingPlaylist = downloaderState.value is State.DownloadingPlaylist
+        if (shouldSkipAsDownloaded(videoInfo)) {
+            // En listas y perfiles: se salta en silencio y sigue con el siguiente
+            if (!isDownloadingPlaylist) {
+                updateState(State.Idle)
+                clearProgressState(isFinished = false)
+                alreadyDownloaded(url = videoInfo.originalUrl ?: videoInfo.webpageUrl ?: "", title = videoInfo.title)
+            }
+            return Result.success(emptyList())
+        }
         mutableTaskState.update { videoInfo.toTask(preferencesHash = preferences.hashCode()) }
 
-        val isDownloadingPlaylist = downloaderState.value is State.DownloadingPlaylist
         if (!isDownloadingPlaylist)
             updateState(State.DownloadingVideo)
         val taskId = videoInfo.id + preferences.hashCode()

@@ -576,7 +576,20 @@ fun DownloadPageImpl(
                 }
             }
 
-            AnimatedVisibility(visible = errorState != Downloader.ErrorState.None) {
+            AnimatedVisibility(visible = errorState is Downloader.ErrorState.AlreadyDownloaded) {
+                AlreadyDownloadedCard(
+                    videoTitle = (errorState as? Downloader.ErrorState.AlreadyDownloaded)?.videoTitle.orEmpty(),
+                    onRedownload = {
+                        RoverPrefs.bypassArchiveOnce = true
+                        downloadCallback()
+                    },
+                    onOpenLibrary = navigateToDownloads
+                )
+            }
+            AnimatedVisibility(
+                visible = errorState != Downloader.ErrorState.None &&
+                    errorState !is Downloader.ErrorState.AlreadyDownloaded
+            ) {
                 Column {
                     if (RoverSites.looksLikeLoginError(errorState.report, errorState.url)) {
                         LoginHelpCard(
@@ -679,6 +692,63 @@ private fun ClipboardSuggestion(url: String, onUse: () -> Unit, onDismiss: () ->
                     Icon(Icons.Outlined.FileDownload, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.rover_download))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlreadyDownloadedCard(
+    videoTitle: String,
+    onRedownload: () -> Unit,
+    onOpenLibrary: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Outlined.DoneAll, null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = stringResource(R.string.rover_already_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(start = 12.dp)
+                )
+            }
+            if (videoTitle.isNotEmpty()) Text(
+                text = videoTitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            Text(
+                text = stringResource(R.string.rover_already_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            Row(
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(top = 8.dp)
+            ) {
+                TextButton(onClick = onRedownload) {
+                    Text(stringResource(R.string.rover_already_again))
+                }
+                Spacer(Modifier.width(8.dp))
+                FilledTonalButton(onClick = onOpenLibrary) {
+                    Text(stringResource(R.string.rover_already_library))
                 }
             }
         }
