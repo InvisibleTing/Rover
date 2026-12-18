@@ -53,15 +53,21 @@ object RoverSites {
         }
 
     private val loginHints = listOf(
-        "login", "log in", "sign in", "cookies", "authentication", "private", "age",
-        "nsfw", "sensitive", "unavailable", "requires", "rate-limit", "rate limit", "403",
+        "sign in", "log in", "login", "logged-in", "cookies", "authentication",
+        "private video", "age-restricted", "age restricted", "confirm your age",
+        "nsfw", "sensitive", "not a bot", "members-only", "requires authentication",
     )
+
+    /** En X/Instagram/Facebook «unavailable» suele significar «inicia sesión». */
+    private val strictLoginSites = setOf("X / Twitter", "Instagram", "Facebook")
 
     /** ¿El error parece de sesión/permiso? Entonces Rover ofrece conectar la cuenta. */
     fun looksLikeLoginError(report: String?, url: String?): Boolean {
         val site = siteOf(url) ?: return false
         if (site !in accountSites) return false
         val text = report?.lowercase() ?: return false
-        return loginHints.any { it in text }
+        if ("challenge" in text || "javascript runtime" in text) return false
+        return loginHints.any { it in text } ||
+            (site.name in strictLoginSites && "unavailable" in text)
     }
 }

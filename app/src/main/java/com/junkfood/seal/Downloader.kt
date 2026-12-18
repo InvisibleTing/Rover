@@ -365,7 +365,8 @@ object Downloader {
                         )
                         return@onSuccess
                     }
-                    val taskId = videoInfo.id + downloadPreferences.hashCode()
+                    // Rover: id único por descarga (evita «Process ID already exists»)
+                    val taskId = videoInfo.id + downloadPreferences.hashCode() + "-" + System.currentTimeMillis()
                     val notificationId = taskId.toNotificationId()
                     ToastUtil.makeToastSuspend(
                         context.getString(R.string.download_start_msg)
@@ -529,11 +530,14 @@ object Downloader {
             }
             return Result.success(emptyList())
         }
-        mutableTaskState.update { videoInfo.toTask(preferencesHash = preferences.hashCode()) }
+        val uniqueTaskId = videoInfo.id + preferences.hashCode() + "-" + System.currentTimeMillis()
+        mutableTaskState.update {
+            videoInfo.toTask(preferencesHash = preferences.hashCode()).copy(taskId = uniqueTaskId)
+        }
 
         if (!isDownloadingPlaylist)
             updateState(State.DownloadingVideo)
-        val taskId = videoInfo.id + preferences.hashCode()
+        val taskId = uniqueTaskId
         val notificationId = taskId.toNotificationId()
         Log.d(TAG, "downloadVideo: id=${videoInfo.id} " + videoInfo.title)
         Log.d(TAG, "notificationId: $notificationId")
@@ -550,7 +554,7 @@ object Downloader {
             playlistUrl = playlistUrl,
             playlistItem = playlistIndex,
             downloadPreferences = preferences,
-            taskId = videoInfo.id + preferences.hashCode()
+            taskId = uniqueTaskId
         ) { progress, _, line ->
             Log.d(TAG, line)
             mutableTaskState.update {

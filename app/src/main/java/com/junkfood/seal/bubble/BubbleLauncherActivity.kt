@@ -8,9 +8,12 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import com.junkfood.seal.QuickDownloadActivity
 import com.junkfood.seal.R
+import com.junkfood.seal.util.PreferenceUtil.getString
+import com.junkfood.seal.util.PreferenceUtil.updateString
 import com.junkfood.seal.util.matchUrlFromString
 
 const val EXTRA_FORCE_DIALOG = "io.github.invisibleting.rover.FORCE_DIALOG"
+private const val LAST_BUBBLE_URL = "rover_bubble_last_url"
 
 /**
  * Actividad invisible que abre la burbuja. Android solo deja leer el portapapeles a la app
@@ -37,7 +40,17 @@ class BubbleLauncherActivity : ComponentActivity() {
         }.getOrNull().orEmpty()
         val url = matchUrlFromString(text)
 
-        if (url.isNotEmpty()) {
+        val lastUrl = LAST_BUBBLE_URL.getString("")
+        if (url.isNotEmpty() && url == lastUrl) {
+            // El portapapeles todavía tiene el enlace del video anterior
+            Toast.makeText(
+                this,
+                if (RoverAccessibilityService.instance != null) R.string.rover_bubble_same_link_auto
+                else R.string.rover_bubble_same_link,
+                Toast.LENGTH_LONG
+            ).show()
+        } else if (url.isNotEmpty()) {
+            LAST_BUBBLE_URL.updateString(url)
             startActivity(
                 Intent(this, QuickDownloadActivity::class.java)
                     .setAction(Intent.ACTION_SEND)

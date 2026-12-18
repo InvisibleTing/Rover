@@ -77,4 +77,6 @@
     <string name="rover_already_again">Download again</string>
     <string name="rover_already_library">Open Library</string>
     <string name="rover_already_toast">Already downloaded: %1$s</string>
+    <string name="rover_bubble_same_link">That is the previous video\'s link. Copy the link of the video you are watching (Share → Copy link) or turn on Automatic detection in Explore.</string>
+    <string name="rover_bubble_same_link_auto">I could not copy this video\'s link and the clipboard still has the previous one. Copy the link by hand and tap the bubble again.</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.junkfood.seal.util
 
+import com.junkfood.seal.util.RoverJs.applyRoverJs
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteDatabase.OPEN_READONLY
 import android.media.MediaCodecList
@@ -94,6 +95,7 @@ object DownloadUtil {
         ToastUtil.makeToastSuspend(context.getString(R.string.fetching_playlist_info))
         val request = YoutubeDLRequest(playlistURL)
         with(request) {
+            applyRoverJs(playlistURL)
 //            addOption("--compat-options", "no-youtube-unavailable-videos")
             addOption("--flat-playlist")
             addOption("--dump-single-json")
@@ -142,6 +144,7 @@ object DownloadUtil {
     ): Result<VideoInfo> {
         with(preferences) {
             val request = YoutubeDLRequest(url).apply {
+                applyRoverJs(url)
                 addOption("-o", OUTPUT_TEMPLATE_DEFAULT)
                 if (restrictFilenames) {
                     addOption("--restrict-filenames")
@@ -543,6 +546,7 @@ object DownloadUtil {
             val outputBuilder = StringBuilder()
 
             request.apply {
+                applyRoverJs(url)
                 addOption("--no-mtime")
 //                addOption("-v")
                 if (cookies) {
