@@ -338,6 +338,15 @@ object PreferenceUtil {
             kv.encode(PALETTE_STYLE, 0)
             kv.encode("rover_theme_reset_v1", true)
         }
+        // Rover 0.6: tema por defecto a juego con el nuevo ícono (oscuro + oro)
+        if (!kv.decodeBool("rover_theme_reset_v2", false)) {
+            kv.encode(DYNAMIC_COLOR, false)
+            kv.encode(HIGH_CONTRAST, false)
+            kv.encode(THEME_COLOR, DEFAULT_SEED_COLOR)
+            kv.encode(PALETTE_STYLE, 0)
+            kv.encode(DARK_THEME_VALUE, DarkThemePreference.ON)
+            kv.encode("rover_theme_reset_v2", true)
+        }
     }
 
     private val mutableAppSettingsStateFlow = MutableStateFlow(

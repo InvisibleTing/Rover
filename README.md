@@ -1,4 +1,4 @@
-<p align="center"><img src="rover_icon.svg" width="120" alt="Rover"/></p>
+<p align="center"><img src="rover_icon.png" width="140" alt="Rover"/></p>
 
 <h1 align="center">ROVER</h1>
 <p align="center">Explora y guarda video y audio de casi cualquier sitio de Internet.</p>

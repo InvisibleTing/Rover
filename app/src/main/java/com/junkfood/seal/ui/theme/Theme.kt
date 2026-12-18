@@ -40,15 +40,15 @@ private tailrec fun Context.findWindow(): Window? =
         else -> null
     }
 
-/** Superficies nocturnas del modelo Quetzal (fondo #080722 · tarjeta #121040 · borde #2D2F78). */
+/** Superficies nocturnas de Rover: carbón del ícono con bordes dorados tenues. */
 private object QuetzalNight {
-    val background = Color(0xFF0A0824)
-    val lowest = Color(0xFF06051A)
-    val low = Color(0xFF0F0D30)
-    val container = Color(0xFF121040)
-    val high = Color(0xFF1A184C)
-    val highest = Color(0xFF221F58)
-    val outline = Color(0xFF2D2F78)
+    val background = Color(0xFF0E0E11)
+    val lowest = Color(0xFF08080A)
+    val low = Color(0xFF131316)
+    val container = Color(0xFF18181C)
+    val high = Color(0xFF1F1F24)
+    val highest = Color(0xFF27272D)
+    val outline = Color(0xFF3B3327)
 }
 
 @OptIn(ExperimentalTextApi::class)

@@ -57,12 +57,13 @@ object FixedAccentColors {
         @Composable get() = 30.a3
 }
 
-// Rover: terracota marciana (marca del explorador). Ver Quetzal Design System.
-const val DEFAULT_SEED_COLOR = 0xD9622B
+// Rover: oro champán del ícono (negro + dorado).
+const val DEFAULT_SEED_COLOR = 0xC6A46F
 
 /** Paletas del modelo Quetzal (primario de día). La primera es la marca de Rover. */
 val RoverPaletteSeeds: List<Int> = listOf(
-    0xD9622B, // Rover (terracota)
+    0xC6A46F, // Rover (oro del ícono)
+    0xD9622B, // Terracota
     0x0E8A75, // Quetzal
     0x4B3FB0, // Cósmico
     0xB3304F, // Rubí
