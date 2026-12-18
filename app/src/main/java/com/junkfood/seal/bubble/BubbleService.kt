@@ -274,9 +274,20 @@ class BubbleService : Service() {
             return
         }
         bubble?.alpha = 0.45f
-        a11y.captureLink {
+        a11y.captureLink { result ->
             bubble?.alpha = 0.95f
-            launchSheet()
+            when (result) {
+                RoverAccessibilityService.Result.NO_SHARE -> Toast.makeText(
+                    this, R.string.rover_a11y_fail_share, Toast.LENGTH_LONG
+                ).show()
+
+                RoverAccessibilityService.Result.NO_COPY -> Toast.makeText(
+                    this, R.string.rover_a11y_fail_copy, Toast.LENGTH_LONG
+                ).show()
+
+                else -> Unit
+            }
+            if (result != RoverAccessibilityService.Result.BUSY) launchSheet()
         }
     }
 

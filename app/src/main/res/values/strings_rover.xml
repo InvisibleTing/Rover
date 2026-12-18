@@ -81,4 +81,8 @@
     <string name="rover_bubble_same_link_auto">I could not copy this video\'s link and the clipboard still has the previous one. Copy the link by hand and tap the bubble again.</string>
     <string name="rover_intro_title">Intro animation</string>
     <string name="rover_intro_desc">The golden resonance with Rover\'s name when the app opens. Tap to skip.</string>
+    <string name="rover_a11y_fail_share">The bubble could not find the Share button on this screen. A diagnostic was saved: Explore → Automatic detection → Copy diagnostic.</string>
+    <string name="rover_a11y_fail_copy">The bubble opened Share but could not find Copy link. A diagnostic was saved: Explore → Automatic detection → Copy diagnostic.</string>
+    <string name="rover_a11y_diag">Copy diagnostic</string>
+    <string name="rover_a11y_diag_copied">Diagnostic copied. Paste it in the chat to fix the bubble.</string>
 </resources>

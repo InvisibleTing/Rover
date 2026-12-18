@@ -81,4 +81,8 @@
     <string name="rover_bubble_same_link_auto">No pude copiar el enlace de este video y el portapapeles tiene el anterior. Copia el enlace a mano y toca la burbuja otra vez.</string>
     <string name="rover_intro_title">Animación de entrada</string>
     <string name="rover_intro_desc">La resonancia dorada con el nombre de Rover al abrir la app. Toca para saltarla.</string>
+    <string name="rover_a11y_fail_share">La burbuja no encontró el botón «Compartir» en esta pantalla. Guardé un diagnóstico: Explorar → Detección automática → Copiar diagnóstico.</string>
+    <string name="rover_a11y_fail_copy">La burbuja abrió Compartir pero no encontró «Copiar enlace». Guardé un diagnóstico: Explorar → Detección automática → Copiar diagnóstico.</string>
+    <string name="rover_a11y_diag">Copiar diagnóstico</string>
+    <string name="rover_a11y_diag_copied">Diagnóstico copiado. Pégalo en el chat para corregir la burbuja.</string>
 </resources>

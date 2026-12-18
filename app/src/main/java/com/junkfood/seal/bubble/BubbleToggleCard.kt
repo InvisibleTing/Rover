@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -144,6 +145,18 @@ fun BubbleToggleCard(modifier: Modifier = Modifier) {
                         text = stringResource(if (autoDetect) R.string.rover_a11y_on else R.string.rover_a11y_off),
                         style = MaterialTheme.typography.bodySmall
                     )
+                }
+                val diag = RoverAccessibilityService.diagnosticFile(context)
+                if (autoDetect && diag.exists()) {
+                    TextButton(onClick = {
+                        val text = runCatching { diag.readText() }.getOrDefault("")
+                        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                            as android.content.ClipboardManager
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("Rover", text))
+                        android.widget.Toast.makeText(
+                            context, R.string.rover_a11y_diag_copied, android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }) { Text(stringResource(R.string.rover_a11y_diag)) }
                 }
             }
         }
