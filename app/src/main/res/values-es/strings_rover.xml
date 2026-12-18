@@ -25,4 +25,10 @@
     <string name="rover_advanced_cookies">Gestión avanzada de cookies</string>
     <string name="rover_no_watermark_note">TikTok, Douyin y Kuaishou se descargan siempre sin marca de agua.</string>
     <string name="rover_based_on">Rover está basado en Seal, de JunkFood02 (GPL-3.0), y funciona con yt-dlp.</string>
+    <string name="rover_bubble_title">Burbuja flotante</string>
+    <string name="rover_bubble_desc">Copia un enlace en cualquier app y toca la burbuja para descargarlo. Arrástrala para moverla; mantenla presionada para ocultarla.</string>
+    <string name="rover_bubble_notification">Toca la burbuja después de copiar un enlace</string>
+    <string name="rover_bubble_hide">Ocultar burbuja</string>
+    <string name="rover_bubble_hidden">Burbuja oculta. Actívala de nuevo desde Explorar.</string>
+    <string name="rover_bubble_no_link">Primero copia el enlace de un video y luego toca la burbuja</string>
 </resources>

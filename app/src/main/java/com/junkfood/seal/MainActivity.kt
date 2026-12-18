@@ -47,6 +47,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         context = this.baseContext
+        com.junkfood.seal.bubble.BubbleService.restoreIfEnabled(this)
         setContent {
             val cookiesViewModel: CookiesViewModel = viewModel()
 

@@ -96,7 +96,8 @@ class QuickDownloadActivity : ComponentActivity() {
                 setLanguage(PreferenceUtil.getLocaleFromPreference())
             }
         }
-        val isDialogEnabled = CONFIGURE.getBoolean()
+        val isDialogEnabled = CONFIGURE.getBoolean() ||
+            intent.getBooleanExtra(com.junkfood.seal.bubble.EXTRA_FORCE_DIALOG, false)
 
         if (url.isEmpty()) {
             finish()

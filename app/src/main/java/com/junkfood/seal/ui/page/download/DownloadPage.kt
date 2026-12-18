@@ -562,6 +562,7 @@ fun DownloadPageImpl(
                 }
             }
 
+            com.junkfood.seal.bubble.BubbleToggleCard(modifier = Modifier.padding(top = 20.dp))
             Text(
                 text = stringResource(R.string.rover_works_with),
                 style = MaterialTheme.typography.labelLarge,

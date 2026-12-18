@@ -25,4 +25,10 @@
     <string name="rover_advanced_cookies">Advanced cookie management</string>
     <string name="rover_no_watermark_note">TikTok, Douyin and Kuaishou always download without watermark.</string>
     <string name="rover_based_on">Rover is based on Seal by JunkFood02 (GPL-3.0) and powered by yt-dlp.</string>
+    <string name="rover_bubble_title">Floating bubble</string>
+    <string name="rover_bubble_desc">Copy a link in any app and tap the bubble to download it. Drag to move, hold to hide.</string>
+    <string name="rover_bubble_notification">Tap the bubble after copying a link</string>
+    <string name="rover_bubble_hide">Hide bubble</string>
+    <string name="rover_bubble_hidden">Bubble hidden. Turn it on again from Explore.</string>
+    <string name="rover_bubble_no_link">Copy a video link first, then tap the bubble</string>
 </resources>
