@@ -23,9 +23,6 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      - name: Android SDK
-        uses: android-actions/setup-android@v3
-
       - uses: gradle/actions/setup-gradle@v3
 
       - name: Leer versión de app/build.gradle.kts
