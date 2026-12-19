@@ -430,12 +430,17 @@ fun DownloadPageImpl(
                     color = MaterialTheme.colorScheme.primary
                 )
                 AnimatedVisibility(visible = downloaderState is Downloader.State.FetchingInfo) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .padding(start = 14.dp)
-                            .size(18.dp),
-                        strokeWidth = 3.dp
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            modifier = Modifier
+                                .padding(start = 14.dp)
+                                .size(18.dp),
+                            strokeWidth = 3.dp
+                        )
+                        TextButton(onClick = cancelCallback) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    }
                 }
             }
             Text(

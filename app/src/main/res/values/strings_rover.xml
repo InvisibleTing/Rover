@@ -85,4 +85,5 @@
     <string name="rover_a11y_fail_copy">The bubble opened Share but could not find Copy link. A diagnostic was saved: Explore → Automatic detection → Copy diagnostic.</string>
     <string name="rover_a11y_diag">Copy diagnostic</string>
     <string name="rover_a11y_diag_copied">Diagnostic copied. Paste it in the chat to fix the bubble.</string>
+    <string name="rover_fetch_timeout">The site did not respond in %1$d seconds and Rover cancelled. On Bilibili this usually means it blocks requests without a session or its servers are slow from your country: connect your account in Accounts → Bilibili, update yt-dlp (Settings → General → yt-dlp) and try again.</string>
 </resources>

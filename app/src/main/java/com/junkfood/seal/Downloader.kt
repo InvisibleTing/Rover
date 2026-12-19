@@ -720,6 +720,8 @@ object Downloader {
             YoutubeDL.destroyProcessById(this)
             NotificationUtil.cancelNotification(this.toNotificationId())
         }
+        // Rover: también cancelar si estaba leyendo la información del video
+        DownloadUtil.currentFetchProcessId?.let { runCatching { YoutubeDL.destroyProcessById(it) } }
     }
 
     fun executeCommandWithUrl(url: String) =

@@ -130,10 +130,37 @@ object DownloadUtil {
     }
 
 
+    /** Rover: id del proceso que está leyendo la información (para poder cancelarlo). */
+    @Volatile
+    var currentFetchProcessId: String? = null
+
+    /** Rover: si un sitio no responde, cortar a los 75 s en vez de esperar para siempre. */
+    private const val FETCH_TIMEOUT_MS = 75_000L
+
     @CheckResult
-    private fun getVideoInfo(request: YoutubeDLRequest): Result<VideoInfo> = request.runCatching {
-        val response: YoutubeDLResponse = YoutubeDL.getInstance().execute(request, null, null)
-        jsonFormat.decodeFromString(response.out)
+    private fun getVideoInfo(request: YoutubeDLRequest): Result<VideoInfo> {
+        val processId = "rover-fetch-" + System.nanoTime()
+        currentFetchProcessId = processId
+        val timedOut = java.util.concurrent.atomic.AtomicBoolean(false)
+        val timer = java.util.Timer(true)
+        timer.schedule(object : java.util.TimerTask() {
+            override fun run() {
+                timedOut.set(true)
+                runCatching { YoutubeDL.destroyProcessById(processId) }
+            }
+        }, FETCH_TIMEOUT_MS)
+        return runCatching {
+            val response: YoutubeDLResponse = YoutubeDL.getInstance().execute(request, processId, null)
+            jsonFormat.decodeFromString<VideoInfo>(response.out)
+        }.recoverCatching { th ->
+            if (timedOut.get()) throw Exception(
+                App.context.getString(R.string.rover_fetch_timeout, (FETCH_TIMEOUT_MS / 1000).toInt())
+            )
+            throw th
+        }.also {
+            timer.cancel()
+            if (currentFetchProcessId == processId) currentFetchProcessId = null
+        }
     }
 
 
