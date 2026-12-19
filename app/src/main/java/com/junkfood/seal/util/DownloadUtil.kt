@@ -92,6 +92,8 @@ object DownloadUtil {
     fun getPlaylistOrVideoInfo(
         playlistURL: String, downloadPreferences: DownloadPreferences = DownloadPreferences()
     ): Result<YoutubeDLInfo> = YoutubeDL.runCatching {
+        @Suppress("NAME_SHADOWING")
+        val playlistURL = RoverUrlFix.normalize(playlistURL)
         ToastUtil.makeToastSuspend(context.getString(R.string.fetching_playlist_info))
         val request = YoutubeDLRequest(playlistURL)
         with(request) {
@@ -169,6 +171,8 @@ object DownloadUtil {
         url: String, playlistItem: Int = 0,
         preferences: DownloadPreferences = DownloadPreferences()
     ): Result<VideoInfo> {
+        @Suppress("NAME_SHADOWING")
+        val url = RoverUrlFix.normalize(url)
         with(preferences) {
             val request = YoutubeDLRequest(url).apply {
                 applyRoverJs(url)
