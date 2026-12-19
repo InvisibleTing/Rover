@@ -1,0 +1,22 @@
+name: Probar enlace con yt-dlp
+
+# Diagnóstico: prueba un enlace con la última versión de yt-dlp (sin descargar el video).
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Enlace del video"
+        required: true
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar yt-dlp (nightly)
+        run: python3 -m pip install -U --pre "yt-dlp[default]"
+      - name: Probar
+        env:
+          URL: ${{ github.event.inputs.url }}
+        run: |
+          yt-dlp --version
+          timeout 120 yt-dlp -v --skip-download --no-playlist -F "$URL" 2>&1 | tail -80 || true
