@@ -63,13 +63,20 @@ object DatabaseUtil {
         deleteFile: Boolean = false
     ) {
         dao.deleteInfoList(infoList)
+        RoverLibrarySync.forget(infoList.map { it.videoPath })
         infoList.forEach { info ->
             if (deleteFile) FileUtil.deleteFile(info.videoPath)
         }
     }
 
     suspend fun getInfoById(id: Int): DownloadedVideoInfo = dao.getInfoById(id)
-    suspend fun deleteInfoById(id: Int) = dao.deleteInfoById(id)
+    suspend fun deleteInfoById(id: Int) {
+        runCatching { RoverLibrarySync.forget(listOf(dao.getInfoById(id).videoPath)) }
+        dao.deleteInfoById(id)
+    }
+
+    suspend fun updateInfo(info: DownloadedVideoInfo) = dao.updateInfo(info)
+    suspend fun allInfo(): List<DownloadedVideoInfo> = dao.getDownloadHistory()
 
     suspend fun insertTemplate(commandTemplate: CommandTemplate) =
         dao.insertTemplate(commandTemplate)

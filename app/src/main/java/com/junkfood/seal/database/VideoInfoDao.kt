@@ -49,6 +49,9 @@ interface VideoInfoDao {
             insert(videoInfo)
     }
 
+    @androidx.room.Update
+    suspend fun updateInfo(info: DownloadedVideoInfo)
+
     @Delete
     suspend fun deleteInfo(vararg info: DownloadedVideoInfo)
 

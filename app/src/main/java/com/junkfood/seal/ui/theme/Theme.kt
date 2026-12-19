@@ -51,6 +51,17 @@ private object QuetzalNight {
     val outline = Color(0xFF3B3327)
 }
 
+/** Superficies de día: pergamino cálido que combina con el dorado. */
+private object QuetzalDay {
+    val background = Color(0xFFFAF6EE)
+    val lowest = Color(0xFFFFFFFF)
+    val low = Color(0xFFF5EFE3)
+    val container = Color(0xFFF0E8DA)
+    val high = Color(0xFFEAE1D0)
+    val highest = Color(0xFFE3D9C6)
+    val outline = Color(0xFFD6C7A8)
+}
+
 @OptIn(ExperimentalTextApi::class)
 @Composable
 fun SealTheme(
@@ -75,6 +86,16 @@ fun SealTheme(
                 surfaceContainerHigh = QuetzalNight.high,
                 surfaceContainerHighest = QuetzalNight.highest,
                 outlineVariant = QuetzalNight.outline,
+            )
+            else if (!darkTheme && !isDynamicColorEnabled) copy(
+                background = QuetzalDay.background,
+                surface = QuetzalDay.background,
+                surfaceContainerLowest = QuetzalDay.lowest,
+                surfaceContainerLow = QuetzalDay.low,
+                surfaceContainer = QuetzalDay.container,
+                surfaceContainerHigh = QuetzalDay.high,
+                surfaceContainerHighest = QuetzalDay.highest,
+                outlineVariant = QuetzalDay.outline,
             )
             else this
         }

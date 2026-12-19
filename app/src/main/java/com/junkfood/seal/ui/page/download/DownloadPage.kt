@@ -69,6 +69,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -396,6 +398,23 @@ fun DownloadPageImpl(
                         )
                     }
                 }
+            }
+            // Rover: día / noche
+            val isDark = com.junkfood.seal.ui.common.LocalDarkTheme.current.isDarkTheme()
+            IconButton(onClick = {
+                view.slightHapticFeedback()
+                com.junkfood.seal.util.PreferenceUtil.modifyDarkThemePreference(
+                    if (isDark) com.junkfood.seal.util.DarkThemePreference.OFF
+                    else com.junkfood.seal.util.DarkThemePreference.ON
+                )
+            }) {
+                Icon(
+                    imageVector = if (isDark) androidx.compose.material.icons.Icons.Outlined.LightMode
+                    else androidx.compose.material.icons.Icons.Outlined.DarkMode,
+                    contentDescription = stringResource(
+                        if (isDark) R.string.rover_theme_day else R.string.rover_theme_night
+                    )
+                )
             }
             IconButton(onClick = {
                 view.slightHapticFeedback()

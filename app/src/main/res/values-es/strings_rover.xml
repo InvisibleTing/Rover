@@ -93,4 +93,7 @@
     <string name="rover_corner_tr">Arriba der.</string>
     <string name="rover_corner_bl">Abajo izq.</string>
     <string name="rover_corner_br">Abajo der.</string>
+    <string name="rover_library_all">Todo</string>
+    <string name="rover_theme_day">Modo día</string>
+    <string name="rover_theme_night">Modo noche</string>
 </resources>

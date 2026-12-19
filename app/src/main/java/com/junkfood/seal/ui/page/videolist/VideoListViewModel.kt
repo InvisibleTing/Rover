@@ -56,11 +56,10 @@ class VideoListViewModel @Inject constructor() : ViewModel() {
     }
 
     val filterSetFlow = searchedVideoListFlow.map { infoList ->
-        mutableSetOf<String>().apply {
-            infoList.forEach {
-                this.add(it.extractor)
-            }
-        }
+        infoList.map { com.junkfood.seal.util.RoverSiteName.of(it.extractor, it.videoUrl) }
+            .groupingBy { it }.eachCount()
+            .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.key != com.junkfood.seal.util.RoverSiteName.OTHERS }.thenByDescending { it.value })
+            .map { it.key }.toMutableSet()
     }
 
     val fileSizeMapFlow = videoListFlow.flowOn(Dispatchers.IO).map { list ->

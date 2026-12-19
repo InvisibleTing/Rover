@@ -20,6 +20,32 @@ object RoverTools {
     private fun ffmpegLibDir(context: Context) =
         File(context.noBackupFilesDir, "youtubedl-android/packages/ffmpeg/usr/lib")
 
+    private fun runFfmpeg(context: Context, cmd: List<String>): Pair<Int, String> {
+        val process = ProcessBuilder(cmd)
+            .redirectErrorStream(true)
+            .apply {
+                // Igual que youtubedl-android: python trae libc++_shared.so que FFmpeg necesita
+                val base = File(context.noBackupFilesDir, "youtubedl-android/packages")
+                environment()["LD_LIBRARY_PATH"] = listOf(
+                    File(base, "python/usr/lib"), ffmpegLibDir(context), File(base, "aria2c/usr/lib"),
+                ).joinToString(":") { it.absolutePath } + ":" + context.applicationInfo.nativeLibraryDir
+            }
+            .start()
+        val log = process.inputStream.bufferedReader().readText()
+        return process.waitFor() to log
+    }
+
+    /** Lee las etiquetas del archivo (yt-dlp guarda ahí el enlace y el autor). */
+    fun readTags(context: Context, path: String): Map<String, String> = runCatching {
+        val (_, log) = runFfmpeg(context, listOf(ffmpegBinary(context).absolutePath, "-hide_banner", "-i", path))
+        val tags = mutableMapOf<String, String>()
+        log.lineSequence().takeWhile { !it.trimStart().startsWith("Stream #") }.forEach { line ->
+            val m = Regex("^\\s{4,}([A-Za-z_]+)\\s*:\\s(.*)$").find(line) ?: return@forEach
+            tags.putIfAbsent(m.groupValues[1].lowercase(), m.groupValues[2].trim())
+        }
+        tags
+    }.getOrDefault(emptyMap())
+
     /** "1:05" / "65" / "01:02:03" → segundos. */
     fun parseTime(text: String): Double? {
         val parts = text.trim().split(":").map { it.trim().replace(',', '.') }
@@ -74,10 +100,18 @@ object RoverTools {
                     val box = RoverWatermark.detect(source.absolutePath, corner)
                         ?: RoverWatermark.fallback(source.absolutePath, corner)
                         ?: error("No pude leer el video")
+                    val m = 8
+                    val ox = (box.x - m).coerceAtLeast(0); val oy = (box.y - m).coerceAtLeast(0)
+                    val radius = (minOf(box.w, box.h) / 4).coerceIn(2, 14)
+                    val chroma = (radius / 2).coerceAtLeast(1)
+                    val graph = "[0:v]delogo=x=${box.x}:y=${box.y}:w=${box.w}:h=${box.h},split[a][b];" +
+                        "[b]crop=${box.w + 2 * m}:${box.h + 2 * m}:$ox:$oy," +
+                        "boxblur=luma_radius=$radius:luma_power=2:chroma_radius=$chroma:chroma_power=2[bl];" +
+                        "[a][bl]overlay=$ox:$oy[out]"
                     args += listOf(
                         "-i", source.absolutePath,
-                        "-map", "0:v:0", "-map", "0:a?",
-                        "-vf", "delogo=x=${box.x}:y=${box.y}:w=${box.w}:h=${box.h}",
+                        "-filter_complex", graph,
+                        "-map", "[out]", "-map", "0:a?",
                         "-c:a", "copy",
                     )
                     // El códec de video se agrega al ejecutar (libx264, o mpeg4 si no existe)
@@ -95,20 +129,7 @@ object RoverTools {
                     )
                 }
             }
-            fun exec(cmd: List<String>): Pair<Int, String> {
-                val process = ProcessBuilder(cmd)
-                    .redirectErrorStream(true)
-                    .apply {
-                        // Igual que youtubedl-android: python trae libc++_shared.so que FFmpeg necesita
-                        val base = File(context.noBackupFilesDir, "youtubedl-android/packages")
-                        environment()["LD_LIBRARY_PATH"] = listOf(
-                            File(base, "python/usr/lib"), ffmpegLibDir(context), File(base, "aria2c/usr/lib"),
-                        ).joinToString(":") { it.absolutePath } + ":" + context.applicationInfo.nativeLibraryDir
-                    }
-                    .start()
-                val log = process.inputStream.bufferedReader().readText()
-                return process.waitFor() to log
-            }
+            fun exec(cmd: List<String>): Pair<Int, String> = runFfmpeg(context, cmd)
             var (code, log) = if (tool == Tool.UNMARK) {
                 exec(args + listOf("-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", output.absolutePath))
             } else exec(args)

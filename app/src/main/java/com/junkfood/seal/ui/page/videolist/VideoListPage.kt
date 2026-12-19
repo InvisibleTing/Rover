@@ -131,7 +131,7 @@ fun DownloadedVideoInfo.filterSort(
 }
 
 fun DownloadedVideoInfo.filterByExtractor(extractor: String?): Boolean {
-    return extractor.isNullOrEmpty() || (this.extractor == extractor)
+    return extractor.isNullOrEmpty() || (com.junkfood.seal.util.RoverSiteName.of(this.extractor, this.videoUrl) == extractor)
 }
 
 private const val TAG = "VideoListPage"
@@ -205,7 +205,7 @@ fun VideoListPage(
                     onClick = { viewModel.clickVideoFilter() },
                     label = stringResource(id = R.string.video),
                 )
-                if (filterSet.size > 1) {
+                if (filterSet.isNotEmpty()) {
                     VerticalDivider(
                         modifier = Modifier
                             .padding(horizontal = 6.dp)
@@ -213,6 +213,11 @@ fun VideoListPage(
                             .width(1f.dp)
                             .align(Alignment.CenterVertically),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                    )
+                    VideoFilterChip(
+                        selected = viewState.activeFilterIndex == -1,
+                        onClick = { if (viewState.activeFilterIndex != -1) viewModel.clickExtractorFilter(viewState.activeFilterIndex) },
+                        label = stringResource(R.string.rover_library_all)
                     )
                     for (i in 0 until filterSet.size) {
                         VideoFilterChip(

@@ -93,4 +93,7 @@
     <string name="rover_corner_tr">Top right</string>
     <string name="rover_corner_bl">Bottom left</string>
     <string name="rover_corner_br">Bottom right</string>
+    <string name="rover_library_all">All</string>
+    <string name="rover_theme_day">Day mode</string>
+    <string name="rover_theme_night">Night mode</string>
 </resources>

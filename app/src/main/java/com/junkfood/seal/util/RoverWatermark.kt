@@ -76,26 +76,60 @@ object RoverWatermark {
                 val r = region(c)
                 val x0 = (r[0] * sw).toInt(); val x1 = (r[2] * sw).toInt() - 1
                 val y0 = (r[1] * sh).toInt(); val y1 = (r[3] * sh).toInt() - 1
-                var bx0 = Int.MAX_VALUE; var by0 = Int.MAX_VALUE; var bx1 = -1; var by1 = -1; var count = 0
-                for (y in y0..y1) for (x in x0..x1) {
+                fun stable(i: Int) = minL[i] >= 165 && maxL[i] - minL[i] <= 45
+                // Estricto: marca clara y fija con fondo que sí se mueve al lado (texto sobre video)
+                fun strict(x: Int, y: Int): Boolean {
                     val i = y * sw + x
-                    // Claro en todos los cuadros y casi sin cambio: típico de una marca fija
-                    if (minL[i] >= 165 && maxL[i] - minL[i] <= 45) {
-                        count++
-                        bx0 = min(bx0, x); by0 = min(by0, y); bx1 = max(bx1, x); by1 = max(by1, y)
+                    if (!stable(i)) return false
+                    for (dy in -3..3) for (dx in -3..3) {
+                        val nx = x + dx; val ny = y + dy
+                        if (nx < 0 || ny < 0 || nx >= sw || ny >= sh) continue
+                        val j = ny * sw + nx
+                        if (maxL[j] - minL[j] > 50 || maxL[j] < minL[i] - 50) return true
                     }
+                    return false
                 }
-                if (count < 25 || bx1 < 0) return@mapNotNull null
-                val pad = 4
-                val scale = vw.toFloat() / sw
-                var x = ((bx0 - pad) * scale).toInt().coerceAtLeast(1)
-                var y = ((by0 - pad) * scale).toInt().coerceAtLeast(1)
-                var w = ((bx1 - bx0 + 1 + pad * 2) * scale).toInt()
-                var h = ((by1 - by0 + 1 + pad * 2) * scale).toInt()
-                w = w.coerceAtMost(vw - x - 1); h = h.coerceAtMost(vh - y - 1)
-                // Una marca es una franja ancha y baja; si sale casi todo el cuadro, no es marca
-                if (w < 8 || h < 6 || w * h > vw * vh / 6) return@mapNotNull null
-                Found(Box(x, y, w, h), count)
+                fun band(test: (Int, Int) -> Boolean): Found? {
+                    val rows = IntArray(sh)
+                    for (y in y0..y1) for (x in x0..x1) if (test(x, y)) rows[y]++
+                    val peak = (y0..y1).maxByOrNull { rows[it] } ?: return null
+                    if (rows[peak] < 4) return null
+                    val limit = max(1, rows[peak] / 5)
+                    val maxBand = max(6, (sh * 0.07f).toInt())
+                    var top = peak; var bottom = peak
+                    while (top > y0 && rows[top - 1] >= limit && bottom - top < maxBand) top--
+                    while (bottom < y1 && rows[bottom + 1] >= limit && bottom - top < maxBand) bottom++
+                    val cols = IntArray(sw)
+                    var count = 0
+                    for (y in top..bottom) for (x in x0..x1) if (test(x, y)) { cols[x]++; count++ }
+                    if (count < 20) return null
+                    // Grupo de columnas más grande, permitiendo huecos entre letras
+                    var bestStart = -1; var bestEnd = -1; var bestSum = 0
+                    var start = -1; var last = -1; var sum = 0
+                    for (x in x0..x1 + 1) {
+                        val has = x <= x1 && cols[x] > 0
+                        if (has) {
+                            if (start < 0 || x - last > 14) {
+                                if (sum > bestSum) { bestSum = sum; bestStart = start; bestEnd = last }
+                                start = x; sum = 0
+                            }
+                            last = x; sum += cols[x]
+                        }
+                    }
+                    if (sum > bestSum) { bestSum = sum; bestStart = start; bestEnd = last }
+                    if (bestStart < 0) return null
+                    val pad = 4
+                    val scale = vw.toFloat() / sw
+                    var bx = ((bestStart - pad) * scale).toInt().coerceAtLeast(2)
+                    var by = ((top - pad) * scale).toInt().coerceAtLeast(2)
+                    var bw = ((bestEnd - bestStart + 1 + pad * 2) * scale).toInt()
+                    var bh = ((bottom - top + 1 + pad * 2) * scale).toInt()
+                    bw = bw.coerceAtMost(vw - bx - 2); bh = bh.coerceAtMost(vh - by - 2)
+                    bx -= bx % 2; by -= by % 2; bw -= bw % 2; bh -= bh % 2
+                    if (bw < 8 || bh < 6 || bw * bh > vw * vh / 10) return null
+                    return Found(Box(bx, by, bw, bh), bestSum)
+                }
+                band(::strict) ?: band { x, y -> stable(y * sw + x) }
             }.maxByOrNull { it.score }
             frames.forEach { it.recycle() }
             return best?.box
