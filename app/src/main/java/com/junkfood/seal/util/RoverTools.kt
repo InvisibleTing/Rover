@@ -12,7 +12,7 @@ import java.io.File
  */
 object RoverTools {
 
-    enum class Tool { TRIM, AUDIO, GIF }
+    enum class Tool { TRIM, AUDIO, GIF, UNMARK }
 
     private fun ffmpegBinary(context: Context) =
         File(context.applicationInfo.nativeLibraryDir, "libffmpeg.so")
@@ -48,6 +48,7 @@ object RoverTools {
         tool: Tool,
         start: Double = 0.0,
         end: Double? = null,
+        corner: RoverWatermark.Corner = RoverWatermark.Corner.AUTO,
     ): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
             val source = File(path)
@@ -68,6 +69,20 @@ object RoverTools {
                     args += listOf("-i", source.absolutePath, "-vn", "-c:a", "libmp3lame", "-q:a", "2", output.absolutePath)
                 }
 
+                Tool.UNMARK -> {
+                    output = uniqueOutput(source, "sin marca", if (ext.lowercase() == "webm") "mkv" else ext)
+                    val box = RoverWatermark.detect(source.absolutePath, corner)
+                        ?: RoverWatermark.fallback(source.absolutePath, corner)
+                        ?: error("No pude leer el video")
+                    args += listOf(
+                        "-i", source.absolutePath,
+                        "-map", "0:v:0", "-map", "0:a?",
+                        "-vf", "delogo=x=${box.x}:y=${box.y}:w=${box.w}:h=${box.h}",
+                        "-c:a", "copy",
+                    )
+                    // El códec de video se agrega al ejecutar (libx264, o mpeg4 si no existe)
+                }
+
                 Tool.GIF -> {
                     output = uniqueOutput(source, "gif", "gif")
                     val duration = ((end ?: (start + 10.0)) - start).coerceIn(0.5, 60.0)
@@ -80,14 +95,26 @@ object RoverTools {
                     )
                 }
             }
-            val process = ProcessBuilder(args)
-                .redirectErrorStream(true)
-                .apply {
-                    environment()["LD_LIBRARY_PATH"] = ffmpegLibDir(context).absolutePath
-                }
-                .start()
-            val log = process.inputStream.bufferedReader().readText()
-            val code = process.waitFor()
+            fun exec(cmd: List<String>): Pair<Int, String> {
+                val process = ProcessBuilder(cmd)
+                    .redirectErrorStream(true)
+                    .apply {
+                        environment()["LD_LIBRARY_PATH"] = ffmpegLibDir(context).absolutePath
+                    }
+                    .start()
+                val log = process.inputStream.bufferedReader().readText()
+                return process.waitFor() to log
+            }
+            var (code, log) = if (tool == Tool.UNMARK) {
+                exec(args + listOf("-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", output.absolutePath))
+            } else exec(args)
+            if (tool == Tool.UNMARK && (code != 0 || !output.exists() || output.length() == 0L)) {
+                // Sin libx264: usar el codificador MPEG-4 integrado de FFmpeg
+                output.delete()
+                val retry = exec(args + listOf("-c:v", "mpeg4", "-q:v", "2", output.absolutePath))
+                code = retry.first
+                log = retry.second
+            }
             if (code != 0 || !output.exists() || output.length() == 0L) {
                 output.delete()
                 error("FFmpeg (código $code): " + log.takeLast(600))

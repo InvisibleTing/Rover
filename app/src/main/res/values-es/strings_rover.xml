@@ -86,4 +86,11 @@
     <string name="rover_a11y_diag">Copiar diagnóstico</string>
     <string name="rover_a11y_diag_copied">Diagnóstico copiado. Pégalo en el chat para corregir la burbuja.</string>
     <string name="rover_fetch_timeout">El sitio no respondió en %1$d segundos y Rover canceló la búsqueda. En Bilibili suele pasar por bloqueo sin sesión o porque sus servidores responden lento desde tu país: conecta tu cuenta en Cuentas → Bilibili, actualiza yt-dlp (Ajustes → General → yt-dlp) y vuelve a intentarlo.</string>
+    <string name="rover_tool_unmark">Quitar marca</string>
+    <string name="rover_tool_unmark_desc">Busca la marca fija (como la de Bilibili) y la borra rellenando con lo que hay alrededor. En fondos lisos queda limpio; en fondos con mucho dibujo queda una zona difuminada. Recodifica el video, puede tardar un poco.</string>
+    <string name="rover_corner_auto">Automático</string>
+    <string name="rover_corner_tl">Arriba izq.</string>
+    <string name="rover_corner_tr">Arriba der.</string>
+    <string name="rover_corner_bl">Abajo izq.</string>
+    <string name="rover_corner_br">Abajo der.</string>
 </resources>

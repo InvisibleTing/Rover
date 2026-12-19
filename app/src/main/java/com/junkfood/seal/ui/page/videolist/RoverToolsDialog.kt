@@ -34,11 +34,12 @@ import androidx.compose.ui.unit.dp
 import com.junkfood.seal.R
 import com.junkfood.seal.util.FileUtil
 import com.junkfood.seal.util.RoverTools
+import com.junkfood.seal.util.RoverWatermark
 import com.junkfood.seal.util.ToastUtil
 import kotlinx.coroutines.launch
 
 /** Rover · recortar, extraer audio o crear un GIF de un archivo descargado. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun RoverToolsDialog(path: String, onDismissRequest: () -> Unit) {
     val context = LocalContext.current
@@ -53,6 +54,15 @@ fun RoverToolsDialog(path: String, onDismissRequest: () -> Unit) {
         RoverTools.Tool.TRIM to R.string.rover_tool_trim,
         RoverTools.Tool.AUDIO to R.string.rover_tool_audio,
         RoverTools.Tool.GIF to R.string.rover_tool_gif,
+        RoverTools.Tool.UNMARK to R.string.rover_tool_unmark,
+    )
+    var corner by remember { mutableStateOf(RoverWatermark.Corner.AUTO) }
+    val corners = listOf(
+        RoverWatermark.Corner.AUTO to R.string.rover_corner_auto,
+        RoverWatermark.Corner.TOP_LEFT to R.string.rover_corner_tl,
+        RoverWatermark.Corner.TOP_RIGHT to R.string.rover_corner_tr,
+        RoverWatermark.Corner.BOTTOM_LEFT to R.string.rover_corner_bl,
+        RoverWatermark.Corner.BOTTOM_RIGHT to R.string.rover_corner_br,
     )
 
     AlertDialog(
@@ -70,7 +80,20 @@ fun RoverToolsDialog(path: String, onDismissRequest: () -> Unit) {
                         ) { Text(stringResource(label)) }
                     }
                 }
-                if (tool != RoverTools.Tool.AUDIO) {
+                if (tool == RoverTools.Tool.UNMARK) {
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        corners.forEach { (c, label) ->
+                            androidx.compose.material3.FilterChip(
+                                selected = corner == c,
+                                onClick = { corner = c },
+                                label = { Text(stringResource(label)) }
+                            )
+                        }
+                    }
+                }
+                if (tool == RoverTools.Tool.TRIM || tool == RoverTools.Tool.GIF) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedTextField(
                             value = startText,
@@ -99,6 +122,7 @@ fun RoverToolsDialog(path: String, onDismissRequest: () -> Unit) {
                             RoverTools.Tool.TRIM -> R.string.rover_tool_trim_desc
                             RoverTools.Tool.AUDIO -> R.string.rover_tool_audio_desc
                             RoverTools.Tool.GIF -> R.string.rover_tool_gif_desc
+                            RoverTools.Tool.UNMARK -> R.string.rover_tool_unmark_desc
                         }
                     ),
                     style = MaterialTheme.typography.bodySmall,
@@ -131,7 +155,7 @@ fun RoverToolsDialog(path: String, onDismissRequest: () -> Unit) {
                 error = null
                 working = true
                 scope.launch {
-                    RoverTools.run(context, path, tool, start, end)
+                    RoverTools.run(context, path, tool, start, end, corner)
                         .onSuccess { file ->
                             working = false
                             ToastUtil.makeToast(context.getString(R.string.rover_tool_done, file.name))
