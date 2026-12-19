@@ -99,7 +99,11 @@ object RoverTools {
                 val process = ProcessBuilder(cmd)
                     .redirectErrorStream(true)
                     .apply {
-                        environment()["LD_LIBRARY_PATH"] = ffmpegLibDir(context).absolutePath
+                        // Igual que youtubedl-android: python trae libc++_shared.so que FFmpeg necesita
+                        val base = File(context.noBackupFilesDir, "youtubedl-android/packages")
+                        environment()["LD_LIBRARY_PATH"] = listOf(
+                            File(base, "python/usr/lib"), ffmpegLibDir(context), File(base, "aria2c/usr/lib"),
+                        ).joinToString(":") { it.absolutePath } + ":" + context.applicationInfo.nativeLibraryDir
                     }
                     .start()
                 val log = process.inputStream.bufferedReader().readText()

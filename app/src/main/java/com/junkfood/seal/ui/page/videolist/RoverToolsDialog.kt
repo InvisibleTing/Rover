@@ -71,13 +71,15 @@ fun RoverToolsDialog(path: String, onDismissRequest: () -> Unit) {
         title = { Text(stringResource(R.string.rover_tools)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    tools.forEachIndexed { index, (t, label) ->
-                        SegmentedButton(
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    tools.forEach { (t, label) ->
+                        androidx.compose.material3.FilterChip(
                             selected = tool == t,
-                            onClick = { tool = t },
-                            shape = SegmentedButtonDefaults.itemShape(index, tools.size)
-                        ) { Text(stringResource(label)) }
+                            onClick = { tool = t; error = null },
+                            label = { Text(stringResource(label), maxLines = 1) }
+                        )
                     }
                 }
                 if (tool == RoverTools.Tool.UNMARK) {
