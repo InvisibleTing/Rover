@@ -18,7 +18,7 @@ object RoverSites {
         RoverSite("Facebook", Color(0xFF1877F2), listOf("facebook.com", "fb.watch"), "https://m.facebook.com/login/"),
         RoverSite("TikTok", Color(0xFF25F4EE), listOf("tiktok.com", "tiktokv.com"), "https://www.tiktok.com/login"),
         RoverSite("YouTube", Color(0xFFFF3B30), listOf("youtube.com", "youtu.be"), "https://accounts.google.com/ServiceLogin?service=youtube&continue=https://m.youtube.com"),
-        RoverSite("Bilibili.tv", Color(0xFF00B5E5), listOf("bilibili.tv", "bili.im", "biliintl.com"), "https://www.bilibili.tv/es/"),
+        RoverSite("Bilibili.tv", Color(0xFF00B5E5), listOf("bilibili.tv", "bili.im", "biliintl.com"), "https://www.bilibili.tv/en"),
         RoverSite("Bilibili (China)", Color(0xFF00A1D6), listOf("bilibili.com", "b23.tv"), "https://passport.bilibili.com/login"),
         RoverSite("Reddit", Color(0xFFFF4500), listOf("reddit.com", "redd.it"), "https://www.reddit.com/login/"),
         RoverSite("Pinterest", Color(0xFFE60023), listOf("pinterest.com", "pin.it"), "https://www.pinterest.com/login/"),
