@@ -666,7 +666,7 @@ object DownloadUtil {
 
                 // Rover: yt-dlp anota la ruta real de cada archivo terminado, así la Biblioteca no se pierde ninguno
                 pathsFile.delete()
-                addOption("--print-to-file", "after_move:%(filepath)s", pathsFile.absolutePath)
+                addCommands(listOf("--print-to-file", "after_move:%(filepath)s", pathsFile.absolutePath))
 
                 if (sdcard) {
                     addOption("-P", context.getSdcardTempDir(videoInfo.id).absolutePath)
