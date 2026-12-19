@@ -18,7 +18,8 @@ object RoverSites {
         RoverSite("Facebook", Color(0xFF1877F2), listOf("facebook.com", "fb.watch"), "https://m.facebook.com/login/"),
         RoverSite("TikTok", Color(0xFF25F4EE), listOf("tiktok.com", "tiktokv.com"), "https://www.tiktok.com/login"),
         RoverSite("YouTube", Color(0xFFFF3B30), listOf("youtube.com", "youtu.be"), "https://accounts.google.com/ServiceLogin?service=youtube&continue=https://m.youtube.com"),
-        RoverSite("Bilibili", Color(0xFF00A1D6), listOf("bilibili.com", "b23.tv", "bilibili.tv"), "https://passport.bilibili.com/login"),
+        RoverSite("Bilibili.tv", Color(0xFF00B5E5), listOf("bilibili.tv", "bili.im", "biliintl.com"), "https://www.bilibili.tv/es/"),
+        RoverSite("Bilibili (China)", Color(0xFF00A1D6), listOf("bilibili.com", "b23.tv"), "https://passport.bilibili.com/login"),
         RoverSite("Reddit", Color(0xFFFF4500), listOf("reddit.com", "redd.it"), "https://www.reddit.com/login/"),
         RoverSite("Pinterest", Color(0xFFE60023), listOf("pinterest.com", "pin.it"), "https://www.pinterest.com/login/"),
         RoverSite("Twitch", Color(0xFF9146FF), listOf("twitch.tv"), "https://www.twitch.tv/login"),
@@ -28,7 +29,12 @@ object RoverSites {
     )
 
     /** Sitios que se muestran en la pantalla «Mis cuentas». */
-    val accountSites: List<RoverSite> = known.take(8)
+    val accountSites: List<RoverSite> = known.filter {
+        it.name in setOf(
+            "X / Twitter", "Instagram", "Facebook", "TikTok", "YouTube",
+            "Bilibili.tv", "Bilibili (China)", "Reddit", "Pinterest", "Twitch"
+        )
+    }
 
     fun hostOf(url: String?): String? =
         url?.trim()?.let {
