@@ -39,6 +39,8 @@ object DatabaseUtil {
 
     private suspend fun getDownloadHistory() = dao.getDownloadHistory()
 
+    suspend fun knownPaths(): Set<String> = dao.getDownloadHistory().map { it.videoPath }.toSet()
+
     fun getTemplateFlow() = dao.getTemplateFlow()
 
     fun getCookiesFlow() = dao.getCookieProfileFlow()

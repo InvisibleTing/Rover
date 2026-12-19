@@ -151,6 +151,10 @@ fun VideoListPage(
     )
 
     val videoList = if (viewState.isSearching) searchedVideoList else fullVideoList
+    // Rover: recupera descargas que no quedaron en la lista
+    LaunchedEffect(Unit) {
+        runCatching { com.junkfood.seal.util.RoverLibrarySync.sync() }
+    }
     val filterSet by viewModel.filterSetFlow.collectAsState(mutableSetOf())
 
     val scrollBehavior =

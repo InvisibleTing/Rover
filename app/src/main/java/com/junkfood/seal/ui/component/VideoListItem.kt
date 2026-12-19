@@ -38,6 +38,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.junkfood.seal.R
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import coil.compose.AsyncImagePainter
+import com.junkfood.seal.util.RoverThumbs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.junkfood.seal.ui.common.AsyncImageImpl
 import com.junkfood.seal.ui.common.LocalWindowWidthState
 import com.junkfood.seal.util.toFileSizeText
@@ -125,9 +138,10 @@ fun MediaListItem(
                     onCheckedChange = null
                 )
             }
-            MediaImage(
+            RoverMediaImage(
                 modifier = Modifier.weight(imageWeight),
-                imageModel = thumbnailUrl,
+                thumbnailUrl = thumbnailUrl,
+                videoPath = videoPath,
                 isAudio = isAudio
             )
             Column(
@@ -180,6 +194,42 @@ fun MediaListItem(
                 )
             }
         }
+    }
+}
+
+/** Rover: si la miniatura de internet falla, muestra un cuadro del archivo descargado. */
+@Composable
+fun RoverMediaImage(
+    modifier: Modifier = Modifier,
+    thumbnailUrl: String,
+    videoPath: String,
+    isAudio: Boolean = false,
+) {
+    var failed by remember(thumbnailUrl) { mutableStateOf(thumbnailUrl.isBlank()) }
+    val local by produceState<android.graphics.Bitmap?>(null, videoPath, failed) {
+        if (failed) value = withContext(Dispatchers.IO) { RoverThumbs.frame(videoPath) }
+    }
+    val shaped = modifier
+        .aspectRatio(if (!isAudio) 16f / 9f else 1f, matchHeightConstraintsFirst = true)
+        .clip(MaterialTheme.shapes.extraSmall)
+    val bmp = local
+    if (bmp != null) {
+        Image(
+            bitmap = bmp.asImageBitmap(),
+            contentDescription = null,
+            modifier = shaped.background(Color.Black),
+            contentScale = if (bmp.height > bmp.width) ContentScale.Fit else ContentScale.Crop,
+        )
+    } else if (failed) {
+        Box(shaped.background(MaterialTheme.colorScheme.surfaceVariant))
+    } else {
+        AsyncImageImpl(
+            modifier = shaped,
+            model = thumbnailUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            onState = { if (it is AsyncImagePainter.State.Error) failed = true },
+        )
     }
 }
 

@@ -1,5 +1,7 @@
 package com.junkfood.seal.util
 
+import java.io.File
+import android.media.MediaScannerConnection
 import com.junkfood.seal.util.RoverJs.applyRoverJs
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteDatabase.OPEN_READONLY
@@ -574,6 +576,7 @@ object DownloadUtil {
             }
             val request = YoutubeDLRequest(url)
             val pathBuilder = StringBuilder()
+            val pathsFile = File(context.cacheDir, "rover-paths-${taskId.hashCode().toUInt()}.txt")
             val outputBuilder = StringBuilder()
 
             request.apply {
@@ -661,6 +664,10 @@ object DownloadUtil {
                     pathBuilder.append("/${videoInfo.extractorKey}")
                 }
 
+                // Rover: yt-dlp anota la ruta real de cada archivo terminado, así la Biblioteca no se pierde ninguno
+                pathsFile.delete()
+                addOption("--print-to-file", "after_move:%(filepath)s", pathsFile.absolutePath)
+
                 if (sdcard) {
                     addOption("-P", context.getSdcardTempDir(videoInfo.id).absolutePath)
                 } else {
@@ -708,7 +715,8 @@ object DownloadUtil {
                         preferences = this,
                         videoInfo = videoInfo,
                         downloadPath = pathBuilder.toString(),
-                        sdcardUri = sdcardUri
+                        sdcardUri = sdcardUri,
+                        pathsFile = pathsFile
                     )
                 } else Result.failure(th)
             }
@@ -716,7 +724,8 @@ object DownloadUtil {
                 preferences = this,
                 videoInfo = videoInfo,
                 downloadPath = pathBuilder.toString(),
-                sdcardUri = sdcardUri
+                sdcardUri = sdcardUri,
+                pathsFile = pathsFile
             )
         }
     }
@@ -725,7 +734,8 @@ object DownloadUtil {
         preferences: DownloadPreferences,
         videoInfo: VideoInfo,
         downloadPath: String,
-        sdcardUri: String
+        sdcardUri: String,
+        pathsFile: File? = null,
     ): Result<List<String>> = preferences.run {
         val fileName = preferences.newTitle.ifEmpty {
             videoInfo.filename?.let { name ->
@@ -749,9 +759,19 @@ object DownloadUtil {
                 }
             }
         } else {
-            FileUtil.scanFileToMediaLibraryPostDownload(
+            // Rover: primero las rutas que yt-dlp anotó; si no hay, se busca por título como antes
+            val printed = pathsFile?.takeIf { it.exists() }?.readLines()
+                ?.map { it.trim() }?.filter { it.isNotEmpty() && File(it).isFile }?.distinct()
+                .orEmpty()
+            pathsFile?.delete()
+            (if (printed.isNotEmpty() && !splitByChapter) {
+                MediaScannerConnection.scanFile(context, printed.toTypedArray(), null, null)
+                printed
+            } else FileUtil.scanFileToMediaLibraryPostDownload(
                 title = fileName, downloadDir = downloadPath
-            ).run {
+            ).ifEmpty {
+                FileUtil.scanFileToMediaLibraryPostDownload(title = videoInfo.id, downloadDir = downloadPath)
+            }).run {
                 if (privateMode || downloadPath.startsWith(RoverPrefs.vaultDir().absolutePath)) Result.success(emptyList())
                 else Result.success(
                     if (splitByChapter) {
