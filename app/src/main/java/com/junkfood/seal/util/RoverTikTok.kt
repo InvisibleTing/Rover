@@ -30,9 +30,17 @@ object RoverTikTok {
     /** Request de yt-dlp: con el info-json resuelto por Rover si se pudo, o con la URL tal cual. */
     fun request(url: String): YoutubeDLRequest {
         if (!RoverJs.isTikTok(url)) return YoutubeDLRequest(url)
-        val info = runCatching { resolve(url) }
-            .onFailure { Log.w(TAG, "No se pudo resolver $url", it) }.getOrNull()
-            ?: return YoutubeDLRequest(url)
+        val reasons = mutableListOf<String>()
+        val info = runCatching { resolve(url, reasons) }
+            .onFailure { reasons += "web: ${it.message}"; Log.w(TAG, "web $url", it) }.getOrNull()
+            ?: runCatching { viaTikwm(url, reasons) }
+                .onFailure { reasons += "tikwm: ${it.message}"; Log.w(TAG, "tikwm $url", it) }.getOrNull()
+        if (info == null) {
+            // Queda visible en el informe de error, sin efecto en yt-dlp
+            return YoutubeDLRequest(url).apply {
+                addCommands(listOf("--extractor-args", "rover:nota=" + reasons.joinToString(" | ").replace(Regex("[\\r\\n]"), " ").take(300)))
+            }
+        }
         return YoutubeDLRequest(emptyList<String>()).apply {
             addOption("--load-info-json", info.absolutePath)
         }
@@ -75,25 +83,25 @@ object RoverTikTok {
         error("Demasiadas redirecciones")
     }
 
-    private fun resolve(original: String): File? {
+    private fun resolve(original: String, reasons: MutableList<String>): File? {
         var id = idRegex.find(original)?.groupValues?.get(1)
         val cookies = mutableMapOf<String, String>()
         if (id == null) {
             // Enlace corto (vt./vm.tiktok.com): seguir la redirección hasta el video
             val p = get(original, cookies)
             id = idRegex.find(p.finalUrl)?.groupValues?.get(1)
-                ?: idRegex.find(p.body)?.groupValues?.get(1) ?: return null
+                ?: idRegex.find(p.body)?.groupValues?.get(1) ?: run { reasons += "web: sin id en ${p.finalUrl.take(80)}"; return null }
         }
         val cached = File(cacheDir(), "$id.info.json")
         if (cached.exists() && System.currentTimeMillis() - cached.lastModified() < CACHE_MS) return cached
 
         val page = get("https://www.tiktok.com/@_/video/$id", cookies)
         val raw = Regex("""<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
-            .find(page.body)?.groupValues?.get(1) ?: return null
-        val item = JSONObject(raw).optJSONObject("__DEFAULT_SCOPE__")
-            ?.optJSONObject("webapp.video-detail")?.optJSONObject("itemInfo")
-            ?.optJSONObject("itemStruct") ?: return null
-        val video = item.optJSONObject("video") ?: return null
+            .find(page.body)?.groupValues?.get(1) ?: run { reasons += "web: página sin datos (${page.body.length} b)"; return null }
+        val detail = JSONObject(raw).optJSONObject("__DEFAULT_SCOPE__")?.optJSONObject("webapp.video-detail")
+        val item = detail?.optJSONObject("itemInfo")?.optJSONObject("itemStruct")
+            ?: run { reasons += "web: status ${detail?.optInt("statusCode")}"; return null }
+        val video = item.optJSONObject("video") ?: run { reasons += "web: sin video (¿fotos?)"; return null }
         val author = item.optJSONObject("author")
         val uniqueId = author?.optString("uniqueId").orEmpty()
 
@@ -135,7 +143,7 @@ object RoverTikTok {
             }
         }
         addFormat("nw-play", video.optString("playAddr"), video.optInt("width"), video.optInt("height"), video.optString("codecType"), null, "sin marca de agua")
-        if (formats.length() == 0) return null
+        if (formats.length() == 0) { reasons += "web: sin direcciones"; return null }
 
         val desc = item.optString("desc").trim()
         val info = JSONObject().apply {
@@ -159,5 +167,56 @@ object RoverTikTok {
         }
         cached.writeText(info.toString())
         return cached
+    }
+
+    /**
+     * Respaldo: tikwm.com, un servicio público que entrega el video de TikTok sin marca.
+     * Solo se usa si la página de TikTok no dio el video; recibe el enlace, nada más.
+     */
+    private fun viaTikwm(original: String, reasons: MutableList<String>): File? {
+        val q = java.net.URLEncoder.encode(original, "UTF-8")
+        val body = get("https://www.tikwm.com/api/?url=$q&hd=1").body
+        val root = JSONObject(body)
+        if (root.optInt("code", -1) != 0) { reasons += "tikwm: ${root.optString("msg")}"; return null }
+        val d = root.optJSONObject("data") ?: return null
+        val id = d.optString("id").ifEmpty { return null }
+        fun abs(u: String?) = when {
+            u.isNullOrBlank() -> null
+            u.startsWith("http") -> u
+            else -> "https://www.tikwm.com" + (if (u.startsWith("/")) u else "/$u")
+        }
+        val headers = JSONObject().put("User-Agent", UA)
+        val formats = JSONArray()
+        abs(d.optString("hdplay"))?.let {
+            formats.put(JSONObject().put("format_id", "nw-hd").put("url", it).put("ext", "mp4").put("protocol", "https")
+                .put("vcodec", "h264").put("acodec", "aac").put("quality", 2).put("format_note", "HD sin marca de agua").put("http_headers", headers))
+        }
+        abs(d.optString("play"))?.let {
+            formats.put(JSONObject().put("format_id", "nw-sd").put("url", it).put("ext", "mp4").put("protocol", "https")
+                .put("vcodec", "h264").put("acodec", "aac").put("quality", 1).put("format_note", "sin marca de agua").put("http_headers", headers))
+        }
+        if (formats.length() == 0) { reasons += "tikwm: sin video (¿fotos?)"; return null }
+        val author = d.optJSONObject("author")
+        val uniqueId = author?.optString("unique_id").orEmpty()
+        val title = d.optString("title").trim()
+        val info = JSONObject().apply {
+            put("_type", "video")
+            put("id", id)
+            put("title", title.ifEmpty { "TikTok $id" }.take(180))
+            put("description", title)
+            put("uploader", author?.optString("nickname").orEmpty().ifEmpty { uniqueId })
+            put("uploader_id", uniqueId)
+            put("duration", d.optInt("duration"))
+            abs(d.optString("origin_cover").ifEmpty { d.optString("cover") })?.let { put("thumbnail", it) }
+            put("timestamp", d.optLong("create_time"))
+            put("extractor", "TikTok")
+            put("extractor_key", "TikTok")
+            put("webpage_url", "https://www.tiktok.com/@${uniqueId.ifEmpty { "_" }}/video/$id")
+            put("original_url", original)
+            put("webpage_url_basename", id)
+            put("http_headers", headers)
+            put("formats", formats)
+        }
+        return File(cacheDir(), "$id.info.json").apply { writeText(info.toString()) }
     }
 }
