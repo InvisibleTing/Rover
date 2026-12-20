@@ -97,7 +97,7 @@ object DownloadUtil {
         @Suppress("NAME_SHADOWING")
         val playlistURL = RoverUrlFix.normalize(playlistURL)
         ToastUtil.makeToastSuspend(context.getString(R.string.fetching_playlist_info))
-        val request = YoutubeDLRequest(playlistURL)
+        val request = RoverTikTok.request(playlistURL)
         with(request) {
             applyRoverJs(playlistURL)
 //            addOption("--compat-options", "no-youtube-unavailable-videos")
@@ -176,7 +176,7 @@ object DownloadUtil {
         @Suppress("NAME_SHADOWING")
         val url = RoverUrlFix.normalize(url)
         with(preferences) {
-            val request = YoutubeDLRequest(url).apply {
+            val request = RoverTikTok.request(url).apply {
                 applyRoverJs(url)
                 addOption("-o", OUTPUT_TEMPLATE_DEFAULT)
                 if (restrictFilenames) {
@@ -574,7 +574,7 @@ object DownloadUtil {
                     )
                 )
             }
-            val request = YoutubeDLRequest(url)
+            val request = RoverTikTok.request(url)
             val pathBuilder = StringBuilder()
             val pathsFile = File(context.cacheDir, "rover-paths-${taskId.hashCode().toUInt()}.txt")
             val outputBuilder = StringBuilder()
