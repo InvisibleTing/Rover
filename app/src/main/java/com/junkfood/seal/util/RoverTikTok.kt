@@ -20,7 +20,7 @@ import java.util.zip.GZIPInputStream
 object RoverTikTok {
     private const val TAG = "RoverTikTok"
     private const val UA =
-        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     private const val CACHE_MS = 10 * 60_000L
 
     private val idRegex = Regex("""/(?:video|photo|v)/(\d{15,22})""")
@@ -48,7 +48,7 @@ object RoverTikTok {
 
     private class Page(val body: String, val cookies: Map<String, String>, val finalUrl: String)
 
-    private fun get(start: String, cookies: MutableMap<String, String> = mutableMapOf()): Page {
+    private fun get(start: String, cookies: MutableMap<String, String> = mutableMapOf(), post: String? = null): Page {
         var current = start
         repeat(6) {
             val c = (URL(current).openConnection() as HttpURLConnection).apply {
@@ -60,6 +60,13 @@ object RoverTikTok {
                 setRequestProperty("Accept-Language", "es-419,es;q=0.9,en;q=0.8")
                 setRequestProperty("Accept-Encoding", "gzip")
                 if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+                if (post != null) {
+                    requestMethod = "POST"
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                    setRequestProperty("X-Requested-With", "XMLHttpRequest")
+                    outputStream.use { it.write(post.toByteArray()) }
+                }
             }
             try {
                 c.headerFields["Set-Cookie"]?.forEach { raw ->
@@ -95,12 +102,18 @@ object RoverTikTok {
         val cached = File(cacheDir(), "$id.info.json")
         if (cached.exists() && System.currentTimeMillis() - cached.lastModified() < CACHE_MS) return cached
 
-        val page = get("https://www.tiktok.com/@_/video/$id", cookies)
-        val raw = Regex("""<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
-            .find(page.body)?.groupValues?.get(1) ?: run { reasons += "web: página sin datos (${page.body.length} b)"; return null }
-        val detail = JSONObject(raw).optJSONObject("__DEFAULT_SCOPE__")?.optJSONObject("webapp.video-detail")
-        val item = detail?.optJSONObject("itemInfo")?.optJSONObject("itemStruct")
-            ?: run { reasons += "web: status ${detail?.optInt("statusCode")}"; return null }
+        val pageUrl = "https://www.tiktok.com/@_/video/$id"
+        var page = get(pageUrl, cookies)
+        var item = itemFrom(page.body)
+        if (item == null && solveChallenge(page.body, cookies)) {
+            page = get(pageUrl, cookies)
+            item = itemFrom(page.body)
+        }
+        if (item == null) {
+            reasons += "web: sin datos del video (${page.body.length} b" +
+                (if (page.body.contains("id=\"cs\"")) ", verificación" else "") + ")"
+            return null
+        }
         val video = item.optJSONObject("video") ?: run { reasons += "web: sin video (¿fotos?)"; return null }
         val author = item.optJSONObject("author")
         val uniqueId = author?.optString("uniqueId").orEmpty()
@@ -169,13 +182,61 @@ object RoverTikTok {
         return cached
     }
 
+    private val dataRegex = Regex("""<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
+
+    /** itemStruct del video, venga como «webapp.video-detail» (escritorio) o «webapp.reflow.video.detail» (móvil). */
+    private fun itemFrom(html: String): JSONObject? {
+        val raw = dataRegex.find(html)?.groupValues?.get(1) ?: return null
+        val scope = runCatching { JSONObject(raw).optJSONObject("__DEFAULT_SCOPE__") }.getOrNull() ?: return null
+        val keys = scope.keys().asSequence().sortedByDescending { it == "webapp.video-detail" }
+        for (k in keys) {
+            val item = scope.optJSONObject(k)?.optJSONObject("itemInfo")?.optJSONObject("itemStruct")
+            if (item != null && item.has("video")) return item
+        }
+        return null
+    }
+
+    private fun classOf(html: String, id: String): String? {
+        val tag = Regex("""<[a-zA-Z]+[^>]*\bid="${Regex.escape(id)}"[^>]*>""").find(html)?.value ?: return null
+        return Regex("""\bclass="([^"]*)"""").find(tag)?.groupValues?.get(1)
+    }
+
+    private fun b64(text: String): ByteArray {
+        val clean = text.trim().replace('-', '+').replace('_', '/').trimEnd('=')
+        return android.util.Base64.decode(clean + "=".repeat((4 - clean.length % 4) % 4), android.util.Base64.DEFAULT)
+    }
+
+    /** Verificación de TikTok (prueba de trabajo SHA-256), igual que hace yt-dlp. */
+    private fun solveChallenge(html: String, cookies: MutableMap<String, String>): Boolean = runCatching {
+        val cs = classOf(html, "cs") ?: return false
+        val cookieName = classOf(html, "wci") ?: return false
+        val data = JSONObject(String(b64(cs)))
+        val v = data.getJSONObject("v")
+        val target = b64(v.getString("c"))
+        val base = java.security.MessageDigest.getInstance("SHA-256").apply { update(b64(v.getString("a"))) }
+        for (i in 0..1_000_000) {
+            val md = base.clone() as java.security.MessageDigest
+            md.update(i.toString().toByteArray())
+            if (md.digest().contentEquals(target)) {
+                data.put("d", android.util.Base64.encodeToString(i.toString().toByteArray(), android.util.Base64.NO_WRAP))
+                val json = data.toString().replace("\\/", "/")
+                cookies[cookieName] = android.util.Base64.encodeToString(json.toByteArray(), android.util.Base64.NO_WRAP)
+                val rci = classOf(html, "rci"); val rs = classOf(html, "rs")
+                if (rci != null && rs != null) cookies[rci] = rs
+                return true
+            }
+        }
+        false
+    }.getOrDefault(false)
+
     /**
      * Respaldo: tikwm.com, un servicio público que entrega el video de TikTok sin marca.
      * Solo se usa si la página de TikTok no dio el video; recibe el enlace, nada más.
      */
     private fun viaTikwm(original: String, reasons: MutableList<String>): File? {
         val q = java.net.URLEncoder.encode(original, "UTF-8")
-        val body = get("https://www.tikwm.com/api/?url=$q&hd=1").body
+        val body = runCatching { get("https://www.tikwm.com/api/", post = "url=$q&count=12&cursor=0&web=1&hd=1").body }
+            .getOrElse { get("https://www.tikwm.com/api/?url=$q&hd=1").body }
         val root = JSONObject(body)
         if (root.optInt("code", -1) != 0) { reasons += "tikwm: ${root.optString("msg")}"; return null }
         val d = root.optJSONObject("data") ?: return null
