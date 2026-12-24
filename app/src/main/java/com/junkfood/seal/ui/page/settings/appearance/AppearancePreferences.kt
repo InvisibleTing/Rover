@@ -216,6 +216,18 @@ fun AppearancePreferences(
                         introOn = !introOn
                         com.junkfood.seal.ui.page.intro.roverIntroEnabled = introOn
                     })
+                var introSoundOn by remember {
+                    mutableStateOf(com.junkfood.seal.ui.page.intro.roverIntroSoundEnabled)
+                }
+                PreferenceSwitch(title = stringResource(id = R.string.rover_intro_sound_title),
+                    description = stringResource(id = R.string.rover_intro_sound_desc),
+                    icon = Icons.Outlined.AutoAwesome,
+                    enabled = introOn,
+                    isChecked = introSoundOn,
+                    onClick = {
+                        introSoundOn = !introSoundOn
+                        com.junkfood.seal.ui.page.intro.roverIntroSoundEnabled = introSoundOn
+                    })
                 val isDarkTheme = LocalDarkTheme.current.isDarkTheme()
                 PreferenceSwitchWithDivider(title = stringResource(id = R.string.dark_theme),
                     icon = if (isDarkTheme) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,

@@ -80,7 +80,7 @@
     <string name="rover_bubble_same_link">Ese es el enlace del video anterior. Copia el enlace del video que estás viendo (Compartir → Copiar enlace) o activa la Detección automática en Explorar.</string>
     <string name="rover_bubble_same_link_auto">No pude copiar el enlace de este video y el portapapeles tiene el anterior. Copia el enlace a mano y toca la burbuja otra vez.</string>
     <string name="rover_intro_title">Animación de entrada</string>
-    <string name="rover_intro_desc">La resonancia dorada con el nombre de Rover al abrir la app. Toca para saltarla.</string>
+    <string name="rover_intro_desc">La grieta dorada que se abre con el nombre de Rover al iniciar la app. Toca para saltarla.</string>
     <string name="rover_a11y_fail_share">La burbuja no encontró el botón «Compartir» en esta pantalla. Guardé un diagnóstico: Explorar → Detección automática → Copiar diagnóstico.</string>
     <string name="rover_a11y_fail_copy">La burbuja abrió Compartir pero no encontró «Copiar enlace». Guardé un diagnóstico: Explorar → Detección automática → Copiar diagnóstico.</string>
     <string name="rover_a11y_diag">Copiar diagnóstico</string>
@@ -96,4 +96,7 @@
     <string name="rover_library_all">Todo</string>
     <string name="rover_theme_day">Modo día</string>
     <string name="rover_theme_night">Modo noche</string>
+    <string name="rover_intro_tagline">DESCARGA LO QUE VES</string>
+    <string name="rover_intro_sound_title">Sonido de entrada</string>
+    <string name="rover_intro_sound_desc">Vidrio que se rompe con la grieta. No suena si el teléfono está en silencio o vibración.</string>
 </resources>

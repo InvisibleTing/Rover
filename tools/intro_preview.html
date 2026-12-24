@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'RoverSerif'; src: url('../app/src/main/res/font/rover_serif_bold.ttf'); }
+html,body{margin:0;background:#000}
+canvas{display:block}
+</style></head>
+<body>
+<canvas id="c" width="720" height="1560"></canvas>
+<script>
+// Vista previa de la animación de entrada de Rover (v2, grieta vertical a pantalla completa).
+// Misma matemática que RoverIntro.kt.
+const TOTAL = 4.7;
+const NIGHT = '#050506';
+const GOLD_WHITE = [255,246,230], GOLD_LIGHT = [246,227,198], GOLD = [217,185,138], GOLD_DEEP = [154,116,66], GOLD_DIM = [74,58,36];
+const rgba = (c,a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0,Math.min(1,a))})`;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const seg = (t,a,b) => clamp01((t-a)/(b-a));
+const easeOut = x => 1 - Math.pow(1-x, 3);
+const easeInOut = x => x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x+2, 3)/2;
+const bell = (t,a,m,b) => t<a||t>b ? 0 : (t<m ? (t-a)/(m-a) : 1-(t-m)/(b-m));
+function rng(seed){ let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+
+// Marca de Rover: cinco cortes afilados en vertical (2 arriba, el grande en medio, 2 abajo).
+// c = centro, hh = medio alto (altura total = 1). L y R = púas de cada lado: [posición -1..1, largo].
+const CUTS = [
+  {c:-0.405, hh:0.074, b:0.019, L:[[-0.42,0.034],[0.10,0.088],[0.55,0.030]], R:[[-0.15,0.074],[0.34,0.036]]},
+  {c:-0.232, hh:0.079, b:0.025, L:[[-0.50,0.040],[-0.02,0.150],[0.40,0.062]], R:[[-0.30,0.050],[0.14,0.132],[0.62,0.036]]},
+  {c: 0.000, hh:0.134, b:0.043, L:[[-0.62,0.050],[-0.24,0.110],[0.03,0.300],[0.36,0.092],[0.70,0.040]], R:[[-0.46,0.072],[-0.05,0.285],[0.22,0.125],[0.58,0.052]]},
+  {c: 0.232, hh:0.079, b:0.025, L:[[-0.60,0.034],[-0.12,0.126],[0.34,0.052]], R:[[-0.36,0.058],[0.04,0.155],[0.48,0.042]]},
+  {c: 0.405, hh:0.074, b:0.019, L:[[-0.30,0.036],[0.12,0.076]], R:[[-0.52,0.028],[-0.08,0.090],[0.44,0.032]]},
+];
+// Un lado del corte, de arriba abajo: púas muy finas y valles en ángulo (sin curvas redondas)
+function sidePts(cut, list, dir, open){
+  const pts=[[0,-1]];
+  const body = y => cut.b*Math.pow(1-Math.abs(y),0.6);
+  for (let i=0;i<list.length;i++){
+    const [y,len]=list[i], prev=i?list[i-1][0]:-1, next=i<list.length-1?list[i+1][0]:1;
+    const y0=y-Math.min(0.16,(y-prev)*0.45), y1=y+Math.min(0.16,(next-y)*0.45);
+    const tip=body(y)+(len-body(y))*Math.pow(open,1.6);        // las púas se estiran al final
+    pts.push([body(y0),y0],[body(y)+(tip-body(y))*0.26,y0+(y-y0)*0.66],[tip*1.12,y],[body(y)+(tip-body(y))*0.26,y1-(y1-y)*0.66],[body(y1),y1]);
+  }
+  pts.push([0,1]);
+  return pts.map(([x,y])=>[dir*x*open, cut.c+y*cut.hh]);
+}
+// Resplandor de un corte: dos elipses difusas (vertical y horizontal), baratas de dibujar en el teléfono
+function glow(g, x, y, rx, ry, a){
+  if (rx<1||ry<1||a<=0.01) return;
+  g.save(); g.translate(x,y); g.scale(rx,ry);
+  const q=g.createRadialGradient(0,0,0,0,0,1); q.addColorStop(0,rgba(GOLD,0.55*a)); q.addColorStop(0.45,rgba(GOLD,0.22*a)); q.addColorStop(1,rgba(GOLD,0));
+  g.fillStyle=q; g.fillRect(-1,-1,2,2); g.restore();
+}
+function cutGlow(g, cut, cx, cy, W, H, open, a){
+  const reach=Math.max(...cut.L.map(p=>p[1]),...cut.R.map(p=>p[1])), y=cy+cut.c*H;
+  glow(g,cx,y,(cut.b*2.6+0.03)*W*open,cut.hh*1.25*H,a);
+  glow(g,cx,y,reach*1.15*W*open,cut.hh*0.45*H,a*0.8);
+}
+// Contorno de un corte. open 0..1; W y H = escala horizontal y vertical en píxeles
+function cutPath(P, cut, cx, cy, W, H, open){
+  const tall = 0.55+0.45*open, fy = y => cy+(cut.c+(y-cut.c)*tall)*H;
+  const l=sidePts(cut,cut.L,-1,open), r=sidePts(cut,cut.R,1,open).reverse();
+  l.concat(r).forEach(([x,y],i)=> i?P.lineTo(cx+x*W,fy(y)):P.moveTo(cx+x*W,fy(y)));
+  P.closePath();
+}
+function markPath(cx, cy, W, H, open=1){ const P=new Path2D(); for (const c of CUTS) cutPath(P,c,cx,cy,W,H,open); return P; }
+
+function sparkle(g, x, y, r, col, a){
+  if (a<=0.01) return;
+  const gr = g.createRadialGradient(x,y,0,x,y,r*3); gr.addColorStop(0,rgba(col,a*0.5)); gr.addColorStop(1,rgba(col,0));
+  g.fillStyle=gr; g.beginPath(); g.arc(x,y,r*3,0,7); g.fill();
+  g.fillStyle=rgba(col,a); g.beginPath();
+  g.moveTo(x,y-r*1.7); g.lineTo(x+r*.28,y-r*.28); g.lineTo(x+r*1.7,y); g.lineTo(x+r*.28,y+r*.28);
+  g.lineTo(x,y+r*1.7); g.lineTo(x-r*.28,y+r*.28); g.lineTo(x-r*1.7,y); g.lineTo(x-r*.28,y-r*.28); g.closePath(); g.fill();
+}
+
+// Fisura quebrada que recorre la pantalla: [desvío lateral, y de -0.5 a 0.5]
+const FISSURE = (() => { const r=rng(314), pts=[]; const n=46; for(let i=0;i<=n;i++) pts.push([(r()*2-1)*0.016*(i%2?1:0.4), i/n-0.5]); return pts; })();
+// Grietas finas que se ramifican hacia los lados
+const BRANCH = (() => { const r=rng(808), out=[]; for(let k=0;k<22;k++){ let y=(r()-0.5)*0.92, x=0, d=k%2?1:-1; const l=[[0,y]]; const n=3+Math.floor(r()*4);
+  for(let j=0;j<n;j++){ x+=d*(0.02+r()*0.06); y+=(r()*2-1)*0.022; l.push([x,y]); } out.push([l,r()]); } return out; })();
+
+// Modelo (puntos de la marca, estrellas, rayos, chispas)
+const M = (() => {
+  const r0 = rng(77), dots=[]; let guard=0;
+  const tc=document.createElement('canvas').getContext('2d'), mp=markPath(0,0,1000,1000);
+  while (dots.length < 900 && guard++ < 90000){ const x=(r0()*2-1)*0.31, y=r0()-0.5; if (tc.isPointInPath(mp,x*1000,y*1000)) dots.push([x,y,r0(),r0(),r0()]); }
+  const r1 = rng(5), sky = Array.from({length:80},()=>[r1(),r1(),0.4+r1(),r1()*6.28,0.6+r1()*1.6]);
+  const r2 = rng(9), rays = Array.from({length:56},()=>[r2()*6.283,0.35+r2()*0.75,0.5+r2()]);
+  const r3 = rng(21), kids = Array.from({length:14},()=>[r3()*6.283,0.35+r3()*0.6,0.5+r3(),r3()*6.28]);
+  return {dots, sky, rays, kids};
+})();
+
+function frame(g, t0, w, h){
+  const t = t0 - 0.5;   // las partes 3 a 5 empiezan medio segundo después, para que la grieta tenga tiempo de abrirse
+  const u = Math.min(w,h), cx = w/2, cy = h*0.44;
+  const exit = seg(t, 3.85, 4.2);
+  g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0,0,w,h);
+  g.globalAlpha = 1 - exit;
+  g.fillStyle = NIGHT; g.fillRect(0,0,w,h);
+  // halo de fondo
+  let gr = g.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*0.7);
+  gr.addColorStop(0, 'rgba(60,44,20,0.85)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=gr; g.fillRect(0,0,w,h);
+
+  // estrellas
+  const skyA = seg(t0, 0.05, 0.9);
+  for (const q of M.sky){ const tw = 0.5+0.5*Math.sin(t0*q[4]*2+q[3]); sparkle(g, q[0]*w, q[1]*h, q[2]*u*0.0045, GOLD_LIGHT, skyA*tw*0.7); }
+
+  const close = easeInOut(seg(t0, 1.80, 2.04));
+  const cyc = h*0.5, CH = h*1.03, CW = Math.min(w,h*0.6)*1.2;
+  // sacudida cuando se rompe
+  const quake = bell(t0,0.72,0.80,1.25)*u*0.012;
+  g.save(); g.translate(Math.sin(t0*97)*quake, Math.cos(t0*83)*quake);
+
+  // 1. la fisura corre desde el centro hacia arriba y hacia abajo
+  const run = easeOut(seg(t0, 0.12, 0.72)), fisA = Math.min(1,run*4)*(1-close);
+  if (fisA>0.01){
+    const P=new Path2D(); let on=false;
+    for (const [x,y] of FISSURE){ if (Math.abs(y)>0.5*run+0.01) { continue; } const X=cx+x*w, Y=cyc+y*CH; if(on)P.lineTo(X,Y); else {P.moveTo(X,Y); on=true;} }
+    g.lineJoin='miter';
+    for (const [lw,a] of [[0.030,0.10],[0.012,0.25],[0.004,0.95]]){ g.strokeStyle=rgba(lw<0.005?GOLD_WHITE:GOLD,a*fisA); g.lineWidth=u*lw; g.stroke(P); }
+    for (const sgn of [-1,1]) if (run<1) sparkle(g, cx, cyc+sgn*0.5*run*CH, u*0.02, GOLD_WHITE, 1-run*0.5);
+  }
+  // grietas finas a los lados
+  const br = easeOut(seg(t0, 0.70, 1.15))*(1-close);
+  if (br>0.01) for (const [l,ph] of BRANCH){
+    const k=clamp01(br*1.3-ph*0.3), P=new Path2D();
+    l.forEach(([x,y],i)=> i?P.lineTo(cx+x*k*w*1.5,cyc+y*CH):P.moveTo(cx,cyc+y*CH));
+    g.strokeStyle=rgba(GOLD,0.55*k); g.lineWidth=u*0.0028; g.stroke(P);
+  }
+
+  // 2. los cinco cortes se abren, primero el grande y luego los de los extremos
+  const starts=[1.06,0.90,0.74,0.94,1.10];
+  CUTS.forEach((cut,i)=>{
+    const q=seg(t0, starts[i], starts[i]+0.42); if(q<=0) return;
+    // dos tirones: se rompe un poco y luego se abre de golpe
+    const open=(q<0.4?0.30*easeOut(q/0.4):0.30+0.70*easeOut((q-0.4)/0.6))*(1+0.025*Math.sin(t0*22+i))*(1-close);
+    if(open<0.01) return;
+    const P=new Path2D(); cutPath(P,cut,cx,cyc,CW,CH,open);
+    g.lineJoin='miter'; g.miterLimit=3;
+    cutGlow(g,cut,cx,cyc,CW,CH,open,1);
+    const R=CW*(i===2?0.30:0.16), gg=g.createRadialGradient(cx,cyc+cut.c*CH,0,cx,cyc+cut.c*CH,R);
+    gg.addColorStop(0,rgba(GOLD_WHITE,1)); gg.addColorStop(0.35,rgba(GOLD_LIGHT,1)); gg.addColorStop(0.75,rgba(GOLD,1)); gg.addColorStop(1,rgba(GOLD_DEEP,1));
+    g.fillStyle=gg; g.fill(P);
+    // esquirlas que saltan al abrirse
+    const f=seg(t0, starts[i]+0.15, starts[i]+0.85), r=rng(400+i*17);
+    if(f>0&&f<1) for(let k=0;k<14;k++){
+      const d=r()<0.5?-1:1, X=cx+d*(0.03+easeOut(f)*(0.10+0.38*r()))*w, Y=cyc+(cut.c+(r()*2-1)*cut.hh)*CH+(r()*2-1)*f*u*0.12+f*f*u*0.08;
+      const z=u*(0.004+0.010*r()), an=r()*6.28+f*6; 
+      g.fillStyle=rgba(GOLD_LIGHT,(1-f)*(1-close)); g.beginPath();
+      g.moveTo(X+Math.cos(an)*z*1.8,Y+Math.sin(an)*z*1.8); g.lineTo(X+Math.cos(an+2.3)*z*0.7,Y+Math.sin(an+2.3)*z*0.7); g.lineTo(X+Math.cos(an-2.3)*z*0.7,Y+Math.sin(an-2.3)*z*0.7); g.fill();
+    }
+  });
+  g.restore();
+
+  // 3. destello con rayos
+  const flash = bell(t, 1.38, 1.55, 2.0);
+  if (flash>0){
+    for (const ray of M.rays){ const len=u*ray[1]*(0.3+flash);
+      g.strokeStyle=rgba(GOLD_LIGHT,0.55*flash*ray[2]/1.5); g.lineWidth=u*0.004*ray[2];
+      g.beginPath(); g.moveTo(cx,cy); g.lineTo(cx+Math.cos(ray[0])*len, cy+Math.sin(ray[0])*len); g.stroke(); }
+    const rad = u*0.6*(0.4+flash);
+    gr = g.createRadialGradient(cx,cy,0,cx,cy,rad); gr.addColorStop(0,rgba(GOLD_WHITE,flash)); gr.addColorStop(0.3,rgba(GOLD,0.6*flash)); gr.addColorStop(1,rgba(GOLD_DEEP,0));
+    g.fillStyle=gr; g.fillRect(0,0,w,h);
+  }
+
+  // 4. las partículas forman la marca de espinas
+  const H = u*0.80;
+  const by = cy - u*0.10*easeInOut(seg(t, 2.85, 3.5));
+  const form = seg(t, 1.5, 2.55), solid = easeOut(seg(t, 2.3, 2.85));
+  if (form>0 && solid<1) for (const d of M.dots){
+    const k = easeInOut(clamp01((form - d[2]*0.25)/0.75));
+    const ang=d[3]*6.283, far=u*(0.25+0.45*d[4]), out=Math.min(1,form*4);
+    const sx=cx+Math.cos(ang)*far*(1-k)*out, sy=cy+Math.sin(ang)*far*(1-k)*out;
+    const x=sx*(1-k)+(cx+d[0]*H*0.86)*k, y=sy*(1-k)+(by+d[1]*H)*k;
+    const a=(0.35+0.65*d[4])*(1-solid)*Math.min(1,form*3);
+    g.fillStyle=rgba(d[4]>0.7?GOLD_WHITE:GOLD, a); g.beginPath(); g.arc(x,y,u*0.0028*(0.6+d[2]),0,7); g.fill();
+  }
+  // arco fino con estrellitas
+  const ring = easeOut(seg(t, 2.2, 3.0));
+  if (ring>0){
+    const rr = H*0.56;
+    g.strokeStyle=rgba(GOLD_LIGHT,0.4*ring); g.lineWidth=1.1;
+    g.beginPath(); g.arc(cx,by,rr,-171*Math.PI/180,(-171+342*ring)*Math.PI/180); g.stroke();
+    const sa = -Math.PI*0.95 + Math.PI*1.9*ring;
+    sparkle(g, cx+Math.cos(sa)*rr, by+Math.sin(sa)*rr, u*0.012, GOLD_WHITE, ring);
+    sparkle(g, cx+Math.cos(-2.2)*rr, by+Math.sin(-2.2)*rr, u*0.008, GOLD_LIGHT, ring*0.8);
+  }
+  // marca sólida, con resplandor y latido de las espinas
+  if (solid>0){
+    const pulse = 1 + 0.04*Math.sin((t-2.3)*7)*(1-seg(t,2.9,3.4));
+    const mh = H*(0.94+0.06*solid)*pulse; const P = markPath(cx, by, mh*0.86, mh);
+    for (const cut of CUTS) cutGlow(g,cut,cx,by,mh*0.86,mh,1,0.9*solid);
+    const mg = g.createLinearGradient(cx-H*0.3, by-H*0.5, cx+H*0.3, by+H*0.5);
+    mg.addColorStop(0,rgba(GOLD_DEEP,solid)); mg.addColorStop(0.45,rgba(GOLD_WHITE,solid)); mg.addColorStop(1,rgba(GOLD_DEEP,solid));
+    g.fillStyle=mg; g.fill(P);
+  }
+  // chispas doradas que salen volando
+  const fly = seg(t, 2.75, 4.0);
+  if (fly>0) for (const kd of M.kids){
+    const dist = easeOut(fly)*u*kd[1];
+    const tw = 0.6+0.4*Math.abs(Math.cos(t*9+kd[3]));
+    sparkle(g, cx+Math.cos(kd[0])*dist, by+Math.sin(kd[0])*dist - fly*u*0.12, u*0.010*kd[2]*tw, GOLD_WHITE, Math.min(1,fly*3)*(1-fly*0.7));
+  }
+
+  // 5. el nombre se descubre de izquierda a derecha, con brillo que lo recorre
+  const name = seg(t, 2.7, 3.45);
+  if (name>0){
+    const fs = u*0.17;
+    g.font = `${fs}px RoverSerif`; g.textBaseline='alphabetic';
+    const txt='ROVER', sp=fs*0.12;
+    let tw=0; for (const ch of txt) tw += g.measureText(ch).width + sp; tw -= sp;
+    const ty = by + H*0.5 + u*0.24, left = cx - tw/2;
+    g.save();
+    g.beginPath(); g.rect(left-10, ty-fs*1.2, (tw+20)*easeInOut(name), fs*1.6); g.clip();
+    const sh = -0.4 + 1.8*seg(t, 3.1, 3.85);
+    const ng = g.createLinearGradient(left, ty-fs, left+tw, ty);
+    ng.addColorStop(0, rgba(GOLD_DEEP,1));
+    ng.addColorStop(clamp01(sh-0.14), rgba(GOLD,1)); ng.addColorStop(clamp01(sh), rgba(GOLD_WHITE,1)); ng.addColorStop(clamp01(sh+0.14), rgba(GOLD,1));
+    ng.addColorStop(1, rgba(GOLD_DEEP,1));
+    g.shadowColor = rgba(GOLD, 0.7); g.shadowBlur = 24;
+    g.fillStyle = ng;
+    let x = left; for (const ch of txt){ g.fillText(ch, x, ty); x += g.measureText(ch).width + sp; }
+    g.restore();
+    const sub = seg(t, 3.15, 3.6);
+    if (sub>0){
+      const ss = u*0.030; g.font = `600 ${ss}px sans-serif`;
+      const s2='DESCARGA LO QUE VES', ls=ss*0.35; let sw=0; for(const ch of s2) sw+=g.measureText(ch).width+ls; sw-=ls;
+      g.fillStyle = rgba(GOLD_LIGHT, 0.8*sub); let sx=cx-sw/2; for(const ch of s2){ g.fillText(ch, sx, ty+u*0.08); sx+=g.measureText(ch).width+ls; }
+    }
+  }
+  g.globalAlpha = 1;
+}
+
+const c = document.getElementById('c'), g = c.getContext('2d');
+window.renderAt = (t) => { frame(g, t, c.width, c.height); return c.toDataURL('image/jpeg', 0.92); };
+document.fonts.load('40px RoverSerif');
+</script>
+</body></html>
