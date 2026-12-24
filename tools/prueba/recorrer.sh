@@ -17,18 +17,19 @@ adb install -r -g "$(ls app/build/outputs/apk/debug/*x86_64*.apk | head -1)"
 adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow
 adb logcat -c
 adb shell am start -n $A -a android.intent.action.MAIN >/dev/null
-sleep 45; shot 02-inicio; t Cerrar 0 3; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; for i in 01 02 03 04 05 06 07 08 09 10 11 12; do shot 02b-intro-$i; done; sleep 20; shot 03-explorar
+sleep 45; shot 02-inicio; t Cerrar 0 3; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; for i in 01 02 03 04 05 06 07 08 09 10 11 12; do shot 02b-intro-$i; done; sleep 20; t Cerrar 0 3; shot 03-explorar
 echo "== varios enlaces de una vez"; compartir "mira $S/lento1.mp4 y $S/lento2.mp4 $S/lento3.mp4 $S/inestable.mp4 $S/bloqueado.mp4" 6; shot 04-compartir
 t "Iniciar descarga" -1 14; shot 06-cola-explorar
 adb shell cmd statusbar expand-notifications; sleep 3; shot 07-notificaciones; adb shell cmd statusbar collapse; sleep 2
 adb shell uiautomator dump /sdcard/v.xml >/dev/null; T=$(adb shell cat /sdcard/v.xml | grep -o 'Ver todas ([0-9]*)' | head -1); t "$T" 0 4; shot 08-descargas
 echo "== pausar y reanudar"; t "Pausar todo" 0 5; shot 09-pausadas; echo "procesos: $(adb shell ps -A | grep -c libpython)"; cola
 t "Reanudar todo" 0 12; shot 10-reanudadas
-echo "== cerrar a la fuerza a mitad"; adb shell am force-stop $P; sleep 2; cola; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; sleep 22; shot 11-tras-cierre
+echo "== cerrar a la fuerza a mitad"; adb shell am force-stop $P; sleep 2; cola; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; sleep 22; python3 tools/prueba/tocar.py Cerrar 0 | cut -c1-40; sleep 2; shot 11-tras-cierre
 adb shell uiautomator dump /sdcard/v.xml >/dev/null; T=$(adb shell cat /sdcard/v.xml | grep -o 'Ver todas ([0-9]*)' | head -1); t "$T" 0 4; t "Reanudar todo" 0 90; shot 12-casi
 adb shell input swipe 360 1200 360 500 300; sleep 60; shot 13-final; adb shell ls -la /sdcard/Download/Rover /sdcard/Download/Rover/tmp; cola
 back; t Biblioteca 0 8; shot 14-biblioteca; t Cuentas 0 5; shot 15-cuentas; t Explorar 0 4
-echo "== enlace de TikTok"; compartir "https://vt.tiktok.com/ZSGsEvM5c/" 5; t "Iniciar descarga" -1 75; shot 16-tiktok; cola
+echo "== enlace de TikTok"; compartir "https://vt.tiktok.com/ZSGsEvM5c/" 5; t "Iniciar descarga" -1 60; shot 16-tiktok-formatos; t Descargar -1 40; shot 16-tiktok; cola
+adb shell ls -la /sdcard/Download/Rover
 echo "== día y ajustes"; t "Modo día" 0 4; shot 17-dia; adb shell input swipe 360 1200 360 500 300; sleep 2; shot 18-dia-abajo
 echo "== bóveda"; t Biblioteca 0 4; t "Bóveda" 0 5; shot 19-boveda; back
 echo "== toques al azar"; adb shell settings put system accelerometer_rotation 0
