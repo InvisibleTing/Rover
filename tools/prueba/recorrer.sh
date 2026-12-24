@@ -6,22 +6,21 @@ shot(){ adb exec-out screencap -p > "salida/$1.png"; echo "$1 pid=$(adb shell pi
 t(){ python3 tools/prueba/tocar.py "$1" "${2:-0}"; sleep ${3:-3}; }
 back(){ adb shell input keyevent BACK; sleep ${1:-3}; }
 compartir(){ adb shell "am start -n $A -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '$1'" >/dev/null; sleep ${2:-5}; }
-cola(){ adb shell "run-as $P cat files/rover_queue.json" | python3 -c "import json,sys;[print('  ',i['url'][-60:],'| falló' if i['failed'] else '| pendiente',i['report'][-260:].replace(chr(10),' ')) for i in json.load(sys.stdin)]"; }
+cola(){ adb shell "run-as $P cat files/rover_queue.json 2>/dev/null || echo []" | python3 -c "import json,sys;[print('  ',i['url'][-60:],'| falló' if i['failed'] else '| pendiente',i['report'][-260:].replace(chr(10),' ')) for i in json.load(sys.stdin)]"; }
 ffmpeg -v error -y -f lavfi -i testsrc2=s=720x1280:r=30:d=25 -f lavfi -i sine=d=25 -c:v libx264 -b:v 3M -pix_fmt yuv420p -movflags +faststart video.mp4; ls -l video.mp4
 python3 tools/prueba/servidor.py > salida/servidor.txt 2>&1 &
 adb wait-for-device; adb root; sleep 3; adb wait-for-device
-adb shell setprop ro.hw_timeout_multiplier 20; adb shell stop; sleep 3; adb shell start; sleep 5; adb wait-for-device
+adb shell setprop ro.hw_timeout_multiplier 20; adb shell setprop persist.sys.locale es-GT; adb shell stop; sleep 3; adb shell start; sleep 5; adb wait-for-device
 for i in $(seq 1 60); do [ "$(adb shell getprop init.svc.bootanim | tr -d '\r')" = stopped ] && adb shell pm path android >/dev/null 2>&1 && break; sleep 3; done; sleep 15; adb shell input keyevent 82
 adb shell settings put secure immersive_mode_confirmations confirmed; adb shell wm size 720x1600; adb shell wm density 280
 adb install -r -g "$(ls app/build/outputs/apk/debug/*x86_64*.apk | head -1)"
-adb shell cmd locale set-app-locales $P --user 0 --locales es
 adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow
 adb logcat -c
 adb shell am start -n $A -a android.intent.action.MAIN >/dev/null
 for i in 1 2 3 4 5 6; do sleep 1; shot 01-intro-$i; done
-sleep 25; shot 02-inicio; for x in Descartar Cancelar Aceptar; do python3 tools/prueba/tocar.py $x 0 | grep toqué; done; sleep 2; shot 03-explorar
+sleep 25; shot 02-inicio; t Cerrar 0 3; shot 03-explorar
 echo "== varios enlaces de una vez"; compartir "mira $S/lento1.mp4 y $S/lento2.mp4 $S/lento3.mp4 $S/inestable.mp4 $S/bloqueado.mp4" 6; shot 04-compartir
-t Descargar -1 4; shot 05-tras-descargar; t "Iniciar descarga" -1 6; sleep 8; shot 06-cola-explorar
+t Descargar -1 14; shot 06-cola-explorar
 adb shell cmd statusbar expand-notifications; sleep 3; shot 07-notificaciones; adb shell cmd statusbar collapse; sleep 2
 adb shell uiautomator dump /sdcard/v.xml >/dev/null; T=$(adb shell cat /sdcard/v.xml | grep -o 'Ver todas ([0-9]*)' | head -1); t "$T" 0 4; shot 08-descargas
 echo "== pausar y reanudar"; t "Pausar todo" 0 5; shot 09-pausadas; echo "procesos: $(adb shell ps -A | grep -c libpython)"; cola
@@ -30,7 +29,7 @@ echo "== cerrar a la fuerza a mitad"; adb shell am force-stop $P; sleep 2; cola;
 adb shell uiautomator dump /sdcard/v.xml >/dev/null; T=$(adb shell cat /sdcard/v.xml | grep -o 'Ver todas ([0-9]*)' | head -1); t "$T" 0 4; t "Reanudar todo" 0 90; shot 12-casi
 adb shell input swipe 360 1200 360 500 300; sleep 60; shot 13-final; adb shell ls -la /sdcard/Download/Rover /sdcard/Download/Rover/tmp; cola
 back; t Biblioteca 0 8; shot 14-biblioteca; t Cuentas 0 5; shot 15-cuentas; t Explorar 0 4
-echo "== enlace de TikTok"; compartir "https://vt.tiktok.com/ZSGsEvM5c/" 5; t Descargar -1 3; t "Iniciar descarga" -1 75; shot 16-tiktok; cola
+echo "== enlace de TikTok"; compartir "https://vt.tiktok.com/ZSGsEvM5c/" 5; t Descargar -1 75; shot 16-tiktok; cola
 echo "== día y ajustes"; t "Modo día" 0 4; shot 17-dia; adb shell input swipe 360 1200 360 500 300; sleep 2; shot 18-dia-abajo
 echo "== bóveda"; t Biblioteca 0 4; t "Bóveda" 0 5; shot 19-boveda; back
 echo "== toques al azar"; adb shell settings put system accelerometer_rotation 0
