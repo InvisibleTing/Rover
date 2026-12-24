@@ -76,7 +76,8 @@ class MainActivity : AppCompatActivity() {
                         HomeEntry(
                             downloadViewModel = downloadViewModel,
                             cookiesViewModel = cookiesViewModel,
-                            isUrlShared = isUrlSharingTriggered
+                            isUrlShared = isUrlSharingTriggered,
+                            introRunning = showIntro
                         )
                         if (showIntro) {
                             com.junkfood.seal.ui.page.intro.RoverIntro(onFinished = { showIntro = false })

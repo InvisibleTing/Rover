@@ -114,7 +114,9 @@ private const val TAG = "HomeEntry"
 fun HomeEntry(
     downloadViewModel: DownloadViewModel,
     cookiesViewModel: CookiesViewModel,
-    isUrlShared: Boolean
+    isUrlShared: Boolean,
+    /** Mientras corre la animación de entrada no se muestran diálogos encima. */
+    introRunning: Boolean = false,
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
@@ -320,7 +322,7 @@ fun HomeEntry(
 
         }
 
-        WelcomeDialog {
+        if (!introRunning) WelcomeDialog {
             navController.navigate(Route.SETTINGS)
         }
 
@@ -371,7 +373,7 @@ fun HomeEntry(
             }
         }
 
-        if (showUpdateDialog) {
+        if (showUpdateDialog && !introRunning) {
             UpdateDialogImpl(
                 onDismissRequest = {
                     showUpdateDialog = false

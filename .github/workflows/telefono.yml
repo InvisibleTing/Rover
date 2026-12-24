@@ -3,6 +3,8 @@ name: Probar en un teléfono virtual
 # Pruebas del código, y luego abre Rover en un emulador, lo recorre y guarda capturas y errores.
 on:
   workflow_dispatch:
+    inputs:
+      tramo: { description: "completo o intro", default: "completo" }
 
 jobs:
   probar:
@@ -30,7 +32,7 @@ jobs:
           ram-size: 4096M
           cores: 4
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: bash tools/prueba/recorrer.sh
+          script: bash tools/prueba/recorrer.sh ${{ inputs.tramo }}
       - name: Guardar las capturas en una rama aparte
         if: always()
         run: |
