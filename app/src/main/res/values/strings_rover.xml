@@ -6,7 +6,7 @@
     <string name="rover_tagline">Paste a link from any site. Rover brings the video or audio home.</string>
     <string name="rover_paste">Paste</string>
     <string name="rover_mode_video">Video</string>
-    <string name="rover_mode_audio">Audio only</string>
+    <string name="rover_mode_audio">Audio</string>
     <string name="rover_download">Download</string>
     <string name="rover_clipboard_found">Link detected in your clipboard</string>
     <string name="rover_use_link">Use it</string>

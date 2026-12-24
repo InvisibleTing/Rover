@@ -6,7 +6,7 @@
     <string name="rover_tagline">Pega un enlace de cualquier sitio. Rover trae el video o el audio a casa.</string>
     <string name="rover_paste">Pegar</string>
     <string name="rover_mode_video">Video</string>
-    <string name="rover_mode_audio">Solo audio</string>
+    <string name="rover_mode_audio">Audio</string>
     <string name="rover_download">Descargar</string>
     <string name="rover_clipboard_found">Enlace detectado en el portapapeles</string>
     <string name="rover_use_link">Usar</string>

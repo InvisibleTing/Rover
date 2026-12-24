@@ -17,7 +17,7 @@ adb install -r -g "$(ls app/build/outputs/apk/debug/*x86_64*.apk | head -1)"
 adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow
 adb logcat -c
 adb shell am start -n $A -a android.intent.action.MAIN >/dev/null
-sleep 45; shot 02-inicio; t Cerrar 0 3; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; for i in 01 02 03 04 05 06 07 08 09 10 11 12; do shot 02b-intro-$i; done; sleep 20; t Cerrar 0 3; shot 03-explorar
+sleep 45; shot 02-inicio; t Cerrar 0 3; adb shell settings put global animator_duration_scale 10; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16; do shot 02b-intro-$i; sleep 2; done; sleep 20; adb shell settings put global animator_duration_scale 1; t Cerrar 0 3; shot 03-explorar
 echo "== varios enlaces de una vez"; compartir "mira $S/lento1.mp4 y $S/lento2.mp4 $S/lento3.mp4 $S/inestable.mp4 $S/bloqueado.mp4" 6; shot 04-compartir
 t "Iniciar descarga" -1 14; shot 06-cola-explorar
 adb shell cmd statusbar expand-notifications; sleep 3; shot 07-notificaciones; adb shell cmd statusbar collapse; sleep 2

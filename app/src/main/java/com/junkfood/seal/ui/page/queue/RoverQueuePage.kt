@@ -1,6 +1,7 @@
 package com.junkfood.seal.ui.page.queue
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
@@ -67,8 +69,11 @@ import com.junkfood.seal.RoverQueue.Status
 import com.junkfood.seal.ui.common.AsyncImageImpl
 import com.junkfood.seal.util.RoverErrors
 import com.junkfood.seal.util.RoverSites
+import com.junkfood.seal.util.RoverThumbs
 import com.junkfood.seal.util.ToastUtil
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** Orden en pantalla: lo que baja, lo que espera, lo que necesita atención y lo terminado. */
 private fun rank(status: Status) = when (status) {
@@ -220,7 +225,7 @@ fun QueueSummary(
                 Text(stringResource(R.string.rover_queue_see_all, items.size))
             }
         }
-        shown.forEach { QueueCard(it, onOpenPlayer, onNavigateToAccounts) }
+        shown.forEach { QueueCard(it, onOpenPlayer, onNavigateToAccounts, showOrder = false) }
     }
 }
 
@@ -262,7 +267,13 @@ fun QueueCard(
     item: RoverQueue.Item,
     onOpenPlayer: (String) -> Unit,
     onNavigateToAccounts: () -> Unit,
+    showOrder: Boolean = true,
 ) {
+    // Sin miniatura del sitio, un cuadro del propio archivo ya descargado
+    val local by produceState<android.graphics.Bitmap?>(null, item.path, item.thumbnail) {
+        value = if (item.path != null && item.thumbnail.isEmpty())
+            withContext(Dispatchers.IO) { RoverThumbs.frame(item.path) } else null
+    }
     val failed = item.status == Status.FAILED
     val scheme = MaterialTheme.colorScheme
     Surface(
@@ -289,7 +300,11 @@ fun QueueCard(
                         .clip(RoundedCornerShape(10.dp))
                 ) {
                     Surface(color = scheme.surfaceContainerHighest, modifier = Modifier.fillMaxSize()) {}
-                    if (item.thumbnail.isNotEmpty()) AsyncImageImpl(
+                    val frame = local
+                    if (frame != null) Image(
+                        bitmap = frame.asImageBitmap(), contentDescription = null,
+                        contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
+                    ) else if (item.thumbnail.isNotEmpty()) AsyncImageImpl(
                         model = item.thumbnail,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
@@ -302,7 +317,7 @@ fun QueueCard(
                         .padding(horizontal = 12.dp)
                 ) {
                     Text(
-                        text = item.title.ifEmpty { RoverSites.displayName(item.url) ?: item.url },
+                        text = item.title.ifEmpty { shortUrl(item.url) },
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -339,7 +354,7 @@ fun QueueCard(
                 ) else LinearProgressIndicator(modifier = bar)
             }
             when (item.status) {
-                Status.QUEUED -> Row(Modifier.align(Alignment.End)) {
+                Status.QUEUED -> if (showOrder) Row(Modifier.align(Alignment.End)) {
                     IconButton(onClick = { RoverQueue.move(item.id, -1) }) {
                         Icon(Icons.Outlined.ArrowUpward, stringResource(R.string.rover_queue_up))
                     }
@@ -368,6 +383,14 @@ fun QueueCard(
             }
         }
     }
+}
+
+/** «TikTok · ZSGsEvM5c»: para distinguir enlaces del mismo sitio antes de saber su título. */
+private fun shortUrl(url: String): String {
+    val site = RoverSites.displayName(url) ?: return url
+    val tail = url.substringAfter("://").substringBefore('?').trimEnd('/').substringAfterLast('/', "")
+    val id = tail.takeIf { it.isNotEmpty() && it != "watch" } ?: url.substringAfter("v=", "").substringBefore('&')
+    return if (id.isEmpty()) site else "$site · ${id.take(24)}"
 }
 
 @Composable

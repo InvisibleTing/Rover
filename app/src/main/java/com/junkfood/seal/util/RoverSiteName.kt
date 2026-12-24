@@ -30,6 +30,7 @@ object RoverSiteName {
         if (!host.isNullOrEmpty()) {
             byKey.firstOrNull { host.contains(it.first) }?.let { return it.second }
             if (host == "b23.tv") return "Bilibili"
+            if (host.all { it.isDigit() || it == '.' }) return OTHERS
             return host.substringBeforeLast('.').substringAfterLast('.').replaceFirstChar { it.uppercase() }
         }
         if (key.isNotEmpty() && key !in setOf("generic", "rover", "unknown")) {
