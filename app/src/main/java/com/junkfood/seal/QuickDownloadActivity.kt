@@ -50,7 +50,7 @@ class QuickDownloadActivity : ComponentActivity() {
                 intent.getStringExtra(Intent.EXTRA_TEXT)
                     ?.let { sharedContent ->
                         intent.removeExtra(Intent.EXTRA_TEXT)
-                        matchUrlFromSharedText(sharedContent)
+                        matchUrlFromSharedText(sharedContent, multiple = true)
                             .let { matchedUrl ->
                                 url = matchedUrl
                             }
@@ -63,7 +63,7 @@ class QuickDownloadActivity : ComponentActivity() {
         if (customCommand)
             Downloader.executeCommandWithUrl(url)
         else
-            Downloader.quickDownload(url = url)
+            Downloader.quickDownload(url.lines().filter { it.isNotBlank() })
     }
 
     @OptIn(
@@ -101,11 +101,13 @@ class QuickDownloadActivity : ComponentActivity() {
 
         if (url.isEmpty()) {
             finish()
+            return
         }
 
         if (!isDialogEnabled) {
             onDownloadStarted(CUSTOM_COMMAND.getBoolean())
             this.finish()
+            return
         }
 
         setContent {

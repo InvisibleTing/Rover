@@ -14,6 +14,7 @@ import com.junkfood.seal.util.matchUrlFromString
 
 const val EXTRA_FORCE_DIALOG = "io.github.invisibleting.rover.FORCE_DIALOG"
 private const val LAST_BUBBLE_URL = "rover_bubble_last_url"
+private const val LAST_BUBBLE_TIME = "rover_bubble_last_time"
 
 /**
  * Actividad invisible que abre la burbuja. Android solo deja leer el portapapeles a la app
@@ -41,7 +42,11 @@ class BubbleLauncherActivity : ComponentActivity() {
         val url = matchUrlFromString(text)
 
         val lastUrl = LAST_BUBBLE_URL.getString("")
-        if (url.isNotEmpty() && url == lastUrl) {
+        // Android guarda cuándo se copió: si es una copia nueva, vale aunque el enlace sea el mismo
+        val copiedAt = if (android.os.Build.VERSION.SDK_INT >= 26)
+            clipboard.primaryClipDescription?.timestamp ?: 0L else 0L
+        val isOldCopy = copiedAt == 0L || copiedAt.toString() == LAST_BUBBLE_TIME.getString("")
+        if (url.isNotEmpty() && url == lastUrl && isOldCopy) {
             // El portapapeles todavía tiene el enlace del video anterior
             Toast.makeText(
                 this,
@@ -51,6 +56,7 @@ class BubbleLauncherActivity : ComponentActivity() {
             ).show()
         } else if (url.isNotEmpty()) {
             LAST_BUBBLE_URL.updateString(url)
+            LAST_BUBBLE_TIME.updateString(copiedAt.toString())
             startActivity(
                 Intent(this, QuickDownloadActivity::class.java)
                     .setAction(Intent.ACTION_SEND)

@@ -27,7 +27,9 @@ class DownloadService : Service() {
                 )
             }
         val notification = NotificationUtil.makeServiceNotification(pendingIntent)
-        startForeground(SERVICE_NOTIFICATION_ID, notification)
+        // Desde segundo plano Android 12+ puede negarse: sin primer plano, pero sin cerrar la app
+        runCatching { startForeground(SERVICE_NOTIFICATION_ID, notification) }
+            .onFailure { Log.w(TAG, "startForeground", it) }
         return DownloadServiceBinder()
     }
 

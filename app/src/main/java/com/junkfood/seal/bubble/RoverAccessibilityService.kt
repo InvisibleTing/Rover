@@ -67,6 +67,8 @@ class RoverAccessibilityService : AccessibilityService() {
     @Volatile
     private var busy = false
 
+    private val unlock = Runnable { busy = false }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
@@ -137,25 +139,16 @@ class RoverAccessibilityService : AccessibilityService() {
         ids: List<String>,
         loose: Boolean,
     ): AccessibilityNodeInfo? {
+        // Cada nodo se pide a la otra app: recorrer la pantalla una sola vez, no una por palabra
+        val nodes = ArrayList<Pair<AccessibilityNodeInfo, List<String>>>()
+        walk(roots) { node -> if (isOnScreen(node)) nodes += node to labels(node) }
         for (word in words) {
-            var hit: AccessibilityNodeInfo? = null
-            walk(roots) { node ->
-                if (hit == null && isOnScreen(node) &&
-                    labels(node).any { matchesWord(it, word, loose) }
-                ) hit = node
-            }
-            hit?.let { return it }
+            nodes.firstOrNull { (_, texts) -> texts.any { matchesWord(it, word, loose) } }?.let { return it.first }
         }
-        if (ids.isNotEmpty()) {
-            var hit: AccessibilityNodeInfo? = null
-            walk(roots) { node ->
-                if (hit == null && isOnScreen(node)) {
-                    val id = viewId(node)
-                    if (id.isNotEmpty() && ids.any { id.contains(it) }) hit = node
-                }
-            }
-            hit?.let { return it }
-        }
+        if (ids.isNotEmpty()) return nodes.firstOrNull { (node, _) ->
+            val id = viewId(node)
+            id.isNotEmpty() && ids.any { id.contains(it) }
+        }?.first
         return null
     }
 
@@ -190,7 +183,8 @@ class RoverAccessibilityService : AccessibilityService() {
             return
         }
         busy = true
-        handler.postDelayed({ busy = false }, 6000) // seguro por si algo se traba
+        handler.removeCallbacks(unlock)
+        handler.postDelayed(unlock, 12_000) // seguro por si algo se traba
         runStep(plan, 0, System.currentTimeMillis(), opened = 0, onDone = onDone)
     }
 

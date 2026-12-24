@@ -74,7 +74,7 @@ fun AccountsPage(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var cookiesEnabled by remember { mutableStateOf(COOKIES.getBoolean()) }
-    var cookieDomains by remember { mutableStateOf(emptySet<String>()) }
+    var siteCookies by remember { mutableStateOf(emptySet<Pair<String, String>>()) }
 
     fun refresh() {
         scope.launch {
@@ -83,7 +83,7 @@ fun AccountsPage(
                     FileUtil.writeContentToFile(it.toCookiesFileContent(), context.getCookiesFile())
                 }
             }.orEmpty()
-            cookieDomains = list.map { it.domain }.toSet()
+            siteCookies = list.map { it.domain to it.name }.toSet()
         }
     }
 
@@ -177,7 +177,7 @@ fun AccountsPage(
                         SiteCard(
                             modifier = Modifier.weight(1f),
                             site = site,
-                            connected = RoverSites.isConnected(site, cookieDomains),
+                            connected = RoverSites.isConnected(site, siteCookies),
                             onClick = { openLogin(site) }
                         )
                     }

@@ -84,14 +84,15 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
-
-            handleShareIntent(intent)
         }
+        // Fuera de la interfaz: ahí se repetía en cada redibujado y al girar el teléfono
+        if (savedInstanceState == null) handleShareIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
-        handleShareIntent(intent)
         super.onNewIntent(intent)
+        setIntent(intent)
+        handleShareIntent(intent)
     }
 
     private fun handleShareIntent(intent: Intent) {
@@ -109,9 +110,9 @@ class MainActivity : AppCompatActivity() {
                 intent.getStringExtra(Intent.EXTRA_TEXT)
                     ?.let { sharedContent ->
                         intent.removeExtra(Intent.EXTRA_TEXT)
-                        matchUrlFromSharedText(sharedContent)
+                        matchUrlFromSharedText(sharedContent, multiple = true)
                             .let { matchedUrl ->
-                                if (sharedUrl != matchedUrl) {
+                                if (matchedUrl.isNotEmpty()) {
                                     sharedUrl = matchedUrl
                                     downloadViewModel.updateUrl(sharedUrl, true)
                                 }

@@ -125,7 +125,9 @@ object DownloadUtil {
                 }
             }
         }
-        execute(request, playlistURL).out.run {
+        val processId = "rover-list-" + System.nanoTime()
+        currentFetchProcessId = processId
+        execute(request, processId, null).out.run {
             val playlistInfo = jsonFormat.decodeFromString<PlaylistResult>(this)
             if (playlistInfo.type != "playlist") {
                 jsonFormat.decodeFromString<VideoInfo>(this)
@@ -142,9 +144,9 @@ object DownloadUtil {
     private const val FETCH_TIMEOUT_MS = 75_000L
 
     @CheckResult
-    private fun getVideoInfo(request: YoutubeDLRequest): Result<VideoInfo> {
-        val processId = "rover-fetch-" + System.nanoTime()
-        currentFetchProcessId = processId
+    private fun getVideoInfo(request: YoutubeDLRequest, id: String? = null): Result<VideoInfo> {
+        val processId = id ?: ("rover-fetch-" + System.nanoTime())
+        if (id == null) currentFetchProcessId = processId
         val timedOut = java.util.concurrent.atomic.AtomicBoolean(false)
         val timer = java.util.Timer(true)
         timer.schedule(object : java.util.TimerTask() {
@@ -171,7 +173,8 @@ object DownloadUtil {
     @CheckResult
     fun fetchVideoInfoFromUrl(
         url: String, playlistItem: Int = 0,
-        preferences: DownloadPreferences = DownloadPreferences()
+        preferences: DownloadPreferences = DownloadPreferences(),
+        processId: String? = null,
     ): Result<VideoInfo> {
         @Suppress("NAME_SHADOWING")
         val url = RoverUrlFix.normalize(url)
@@ -217,7 +220,7 @@ object DownloadUtil {
                 addOption("--no-playlist")
                 addOption("--socket-timeout", "5")
             }
-            return getVideoInfo(request)
+            return getVideoInfo(request, processId)
         }
     }
 
@@ -273,11 +276,29 @@ object DownloadUtil {
         val supportAv1HardwareDecoding: Boolean = checkIfAv1HardwareAccelerated(),
         val forceIpv4: Boolean = FORCE_IPV4.getBoolean(),
         val mergeAudioStream: Boolean = false,
+        /** Rover: se deciden al agregar a la cola y ya no cambian aunque se muevan los botones. */
+        val toVault: Boolean = RoverPrefs.vaultMode,
+        val skipDownloaded: Boolean = RoverPrefs.skipDownloaded,
+        val ignoreArchive: Boolean = false,
         val mergeToMkv: Boolean = (downloadSubtitle && embedSubtitle) || MERGE_OUTPUT_MKV.getBoolean()
     )
 
+    /**
+     * yt-dlp reescribe el archivo de cookies al terminar. Con varias descargas a la vez, una podía
+     * leerlo a medio escribir por otra: cada proceso usa su propia copia.
+     */
+    private fun cookiesCopy(): File {
+        val original = context.getCookiesFile()
+        val dir = File(context.cacheDir, "rover_cookies").apply { mkdirs() }
+        val old = System.currentTimeMillis() - 12 * 60 * 60_000L
+        dir.listFiles()?.filter { it.lastModified() < old }?.forEach { it.delete() }
+        return runCatching {
+            original.copyTo(File(dir, "${System.nanoTime()}.txt"), overwrite = true)
+        }.getOrDefault(original)
+    }
+
     private fun YoutubeDLRequest.enableCookies(userAgentString: String): YoutubeDLRequest =
-        this.addOption("--cookies", context.getCookiesFile().absolutePath).apply {
+        this.addOption("--cookies", cookiesCopy().absolutePath).apply {
             if (userAgentString.isNotEmpty()) {
                 addOption("--add-header", "User-Agent:$userAgentString")
             }
@@ -598,7 +619,7 @@ object DownloadUtil {
                 if (debug) {
                     addOption("-v")
                 }
-                if (useDownloadArchive) {
+                if (useDownloadArchive && !ignoreArchive) {
                     val archiveFile = context.getArchiveFile()
                     val archiveFileContent = archiveFile.readText()
                     if (archiveFileContent.contains("${videoInfo.extractor} ${videoInfo.id}")) {
@@ -628,7 +649,7 @@ object DownloadUtil {
                     addOption("--concurrent-fragments", concurrentFragments)
                 }
 
-                if (RoverPrefs.vaultMode) {
+                if (toVault) {
                     pathBuilder.append(RoverPrefs.vaultDir().absolutePath)
                     if (extractAudio || (videoInfo.vcodec == "none")) addOptionsForAudioDownloads(
                         id = videoInfo.id,
@@ -652,7 +673,7 @@ object DownloadUtil {
                     addOption("--sponsorblock-remove", sponsorBlockCategory)
                 }
                 // Rover: omitir lo que ya se descargó (perfiles y listas: solo lo nuevo)
-                if (RoverPrefs.skipDownloaded && !RoverPrefs.archiveBypassActive) {
+                if (skipDownloaded && !ignoreArchive) {
                     addOption("--download-archive", RoverPrefs.archiveFile().absolutePath)
                 }
 
@@ -772,6 +793,8 @@ object DownloadUtil {
             ).ifEmpty {
                 FileUtil.scanFileToMediaLibraryPostDownload(title = videoInfo.id, downloadDir = downloadPath)
             }).run {
+                // En modo privado no queda registro: que la revisión de la Biblioteca tampoco lo agregue
+                if (privateMode) RoverLibrarySync.forget(this)
                 if (privateMode || downloadPath.startsWith(RoverPrefs.vaultDir().absolutePath)) Result.success(emptyList())
                 else Result.success(
                     if (splitByChapter) {

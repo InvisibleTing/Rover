@@ -53,8 +53,8 @@ sealed class Version(
 
 val currentVersion: Version = Version.Stable(
     versionMajor = 0,
-    versionMinor = 8,
-    versionPatch = 5,
+    versionMinor = 9,
+    versionPatch = 0,
 )
 
 val keystorePropertiesFile: File = rootProject.file("keystore.properties")
@@ -87,7 +87,8 @@ android {
         applicationId = "io.github.invisibleting.rover"
         minSdk = 21
         targetSdk = 34
-        versionCode = 7060
+        // Siempre sube con la versión; el último dígito es la arquitectura (ver abiCodes)
+        versionCode = currentVersion.run { versionMajor * 1_000_000 + versionMinor * 10_000 + versionPatch * 100 }
 
         if (splitApks) {
             splits {

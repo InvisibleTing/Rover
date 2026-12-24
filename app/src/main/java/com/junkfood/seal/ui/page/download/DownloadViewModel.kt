@@ -9,9 +9,9 @@ import com.junkfood.seal.App.Companion.applicationScope
 import com.junkfood.seal.App.Companion.context
 import com.junkfood.seal.Downloader
 import com.junkfood.seal.Downloader.State
-import com.junkfood.seal.Downloader.manageDownloadError
 import com.junkfood.seal.Downloader.updatePlaylistResult
 import com.junkfood.seal.R
+import com.junkfood.seal.RoverQueue
 import com.junkfood.seal.util.CUSTOM_COMMAND
 import com.junkfood.seal.util.DownloadUtil
 import com.junkfood.seal.util.FORMAT_SELECTION
@@ -20,6 +20,7 @@ import com.junkfood.seal.util.PlaylistResult
 import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.ToastUtil
 import com.junkfood.seal.util.VideoInfo
+import com.junkfood.seal.util.matchAllUrls
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +32,6 @@ import javax.inject.Inject
 @HiltViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 
-// TODO: Refactoring for introducing multitasking and download queue management
 class DownloadViewModel @Inject constructor() : ViewModel() {
 
 
@@ -55,73 +55,56 @@ class DownloadViewModel @Inject constructor() : ViewModel() {
         }
 
     fun startDownloadVideo() {
-        val url = viewStateFlow.value.url
+        val text = viewStateFlow.value.url
         Downloader.clearErrorState()
-        if (CUSTOM_COMMAND.getBoolean()) {
-            applicationScope.launch(Dispatchers.IO) { DownloadUtil.executeCommandInBackground(url) }
-            return
-        }
-        if (!Downloader.isDownloaderAvailable())
-            return
-        if (url.isBlank()) {
+        if (text.isBlank()) {
             ToastUtil.makeToast(context.getString(R.string.url_empty))
             return
         }
-        if (PLAYLIST.getBoolean()) {
-            viewModelScope.launch(Dispatchers.IO) { parsePlaylistInfo(url) }
+        if (CUSTOM_COMMAND.getBoolean()) {
+            applicationScope.launch(Dispatchers.IO) { DownloadUtil.executeCommandInBackground(text) }
             return
         }
-
-        if (FORMAT_SELECTION.getBoolean()) {
-            viewModelScope.launch(Dispatchers.IO) { fetchInfoForFormatSelection(url) }
+        val urls = matchAllUrls(text)
+        if (urls.size > 1) {
+            RoverQueue.addAll(urls)
+            updateUrl("")
             return
         }
-
-        Downloader.getInfoAndDownload(url)
+        val url = urls.firstOrNull() ?: text.trim()
+        if (PLAYLIST.getBoolean() || FORMAT_SELECTION.getBoolean()) {
+            if (!Downloader.isDownloaderAvailable()) return
+            Downloader.updateState(State.FetchingInfo)
+            viewModelScope.launch(Dispatchers.IO) {
+                if (PLAYLIST.getBoolean()) parsePlaylistInfo(url) else fetchInfoForFormatSelection(url)
+            }
+            return
+        }
+        RoverQueue.add(url)
+        updateUrl("")
     }
 
 
     private fun fetchInfoForFormatSelection(url: String) {
-        Downloader.updateState(State.FetchingInfo)
         DownloadUtil.fetchVideoInfoFromUrl(url = url).onSuccess {
+            Downloader.updateState(State.Idle)
             showFormatSelectionPageOrDownload(it)
-        }.onFailure {
-            manageDownloadError(th = it, url = url, isFetchingInfo = true, isTaskAborted = true)
-        }
-        Downloader.updateState(State.Idle)
+        }.onFailure { Downloader.manageFetchError(it, url) }
     }
 
 
-    private fun parsePlaylistInfo(url: String): Unit =
-        Downloader.run {
-            if (!isDownloaderAvailable()) return
-            clearErrorState()
-            updateState(State.FetchingInfo)
-            DownloadUtil.getPlaylistOrVideoInfo(url).onSuccess { info ->
-                updateState(State.Idle)
-                when (info) {
-                    is PlaylistResult -> {
-                        showPlaylistPage(info)
-                    }
+    private fun parsePlaylistInfo(url: String) {
+        DownloadUtil.getPlaylistOrVideoInfo(url).onSuccess { info ->
+            Downloader.updateState(State.Idle)
+            when (info) {
+                is PlaylistResult -> showPlaylistPage(info)
 
-                    is VideoInfo -> {
-                        if (FORMAT_SELECTION.getBoolean()) {
-
-                            showFormatSelectionPageOrDownload(info)
-                        } else if (isDownloaderAvailable()) {
-                            downloadVideoWithInfo(info = info)
-                        }
-                    }
-                }
-            }.onFailure {
-                manageDownloadError(
-                    th = it,
-                    url = url,
-                    isFetchingInfo = true,
-                    isTaskAborted = true
-                )
+                is VideoInfo ->
+                    if (FORMAT_SELECTION.getBoolean()) showFormatSelectionPageOrDownload(info)
+                    else Downloader.downloadVideoWithInfo(info = info)
             }
-        }
+        }.onFailure { Downloader.manageFetchError(it, url) }
+    }
 
     private fun showPlaylistPage(playlistResult: PlaylistResult) {
         updatePlaylistResult(playlistResult)

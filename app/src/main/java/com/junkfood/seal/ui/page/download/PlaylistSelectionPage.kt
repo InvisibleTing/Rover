@@ -95,10 +95,8 @@ fun PlaylistSelectionPage(onNavigateBack: () -> Unit = {}) {
                     modifier = Modifier.padding(end = 8.dp), onClick = {
                         Downloader.downloadVideoInPlaylistByIndexList(
                             url = playlistInfo.originalUrl ?: playlistInfo.webpageUrl.toString(),
-                            indexList = selectedItems,
-                            playlistItemList = playlistInfo.entries?.filterIndexed { index, _ ->
-                                selectedItems.contains(index)
-                            } ?: emptyList()
+                            indexList = selectedItems.toList(),
+                            playlistItemList = playlistInfo.entries.orEmpty()
                         )
                         onDismissRequest()
                     }, enabled = selectedItems.isNotEmpty()

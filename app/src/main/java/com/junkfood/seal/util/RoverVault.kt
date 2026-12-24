@@ -16,6 +16,15 @@ object RoverVault {
     /** Desbloqueo de la sesión actual; se bloquea al salir de Rover. */
     var unlocked by mutableStateOf(false)
 
+    private var secureCount = 0
+
+    /** Oculta la pantalla de capturas y recientes. Cuenta quién lo pide: la bóveda y su reproductor se cruzan. */
+    fun secure(window: android.view.Window?, on: Boolean) {
+        secureCount = (secureCount + if (on) 1 else -1).coerceAtLeast(0)
+        val flag = android.view.WindowManager.LayoutParams.FLAG_SECURE
+        if (secureCount > 0) window?.addFlags(flag) else window?.clearFlags(flag)
+    }
+
     fun lock() {
         unlocked = false
     }
@@ -70,6 +79,8 @@ object RoverVault {
         runCatching {
             val dir = File(if (isAudio(file)) App.audioDownloadDir else App.videoDownloadDir)
             val target = move(file, uniqueIn(dir, file.name))
+            // Al guardarlo se quitó de la Biblioteca; al sacarlo tiene que poder volver
+            RoverLibrarySync.unforget(target.absolutePath)
             MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), null, null)
             target
         }

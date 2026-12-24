@@ -149,6 +149,19 @@ class BubbleService : Service() {
         )
     }
 
+    private fun screenWidth() = resources.displayMetrics.widthPixels
+    private fun screenHeight() = resources.displayMetrics.heightPixels
+
+    /** Al girar el teléfono, la burbuja podía quedar fuera de la pantalla. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val view = bubble ?: return
+        val size = dp(56)
+        params.y = params.y.coerceIn(0, (screenHeight() - size).coerceAtLeast(0))
+        params.x = if (params.x > size) screenWidth() - size else 0
+        runCatching { windowManager?.updateViewLayout(view, params) }
+    }
+
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     @SuppressLint("ClickableViewAccessibility")
@@ -222,7 +235,7 @@ class BubbleService : Service() {
                         }
                         if (moved && bubble != null) {
                             params.x = startX + dx.toInt()
-                            params.y = (startY + dy.toInt()).coerceIn(0, screenH - size)
+                            params.y = (startY + dy.toInt()).coerceIn(0, (screenHeight() - size).coerceAtLeast(0))
                             runCatching { wm.updateViewLayout(v, params) }
                         }
                     }
@@ -231,7 +244,7 @@ class BubbleService : Service() {
                         handler.removeCallbacks(longPress)
                         v.animate().scaleX(1f).scaleY(1f).setDuration(90).start()
                         if (longPressed) return true
-                        if (moved) snapToEdge(v, size, screenW)
+                        if (moved) snapToEdge(v, size, screenWidth())
                         else {
                             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                             openDownloadSheet()

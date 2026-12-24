@@ -15,7 +15,7 @@ import java.util.zip.GZIPInputStream
  * yt-dlp en Android pide la página con el TLS de Python y TikTok responde 403.
  * Aquí la pide Android (su propio TLS, como Chrome), saca la dirección del video sin marca
  * y se la entrega a yt-dlp como un archivo de información (--load-info-json).
- * Si algo falla, se sigue con yt-dlp normal.
+ * Si la página no lo da, se abre en un navegador oculto y, por último, se pregunta a tikwm.com.
  */
 object RoverTikTok {
     private const val TAG = "RoverTikTok"
@@ -27,23 +27,68 @@ object RoverTikTok {
 
     private fun cacheDir() = File(App.context.cacheDir, "rover_tiktok").apply { mkdirs() }
 
+    /** Por qué falló cada intento con un enlace; se añade al informe de error. */
+    private val notes = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val ids = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun noteFor(url: String): String? = notes[url]
+
+    /** Olvida lo guardado de este enlace (las direcciones de TikTok vencen) para pedirlo de nuevo. */
+    fun forget(url: String) {
+        ids[url]?.let { File(cacheDir(), "$it.info.json").delete() }
+    }
+
     /** Request de yt-dlp: con el info-json resuelto por Rover si se pudo, o con la URL tal cual. */
     fun request(url: String): YoutubeDLRequest {
         if (!RoverJs.isTikTok(url)) return YoutubeDLRequest(url)
         val reasons = mutableListOf<String>()
-        val info = runCatching { resolve(url, reasons) }
-            .onFailure { reasons += "web: ${it.message}"; Log.w(TAG, "web $url", it) }.getOrNull()
-            ?: runCatching { viaTikwm(url, reasons) }
-                .onFailure { reasons += "tikwm: ${it.message}"; Log.w(TAG, "tikwm $url", it) }.getOrNull()
+        fun attempt(name: String, block: () -> File?): File? = runCatching(block)
+            .onFailure { reasons += "$name: ${it.message}"; Log.w(TAG, "$name $url", it) }.getOrNull()
+
+        val id = runCatching { idOf(url) }.onFailure { reasons += "enlace: ${it.message}" }.getOrNull()
+        val cached = id?.let { File(cacheDir(), "$it.info.json") }
+            ?.takeIf { it.exists() && System.currentTimeMillis() - it.lastModified() < CACHE_MS }
+        var info = cached
+        if (info == null && id != null) info = attempt("web") { viaPage(id, url, reasons) }
+        if (info == null && id != null && "fotos" !in reasons) info = attempt("navegador") { viaBrowser(id, url, reasons) }
+        if (info == null && "fotos" !in reasons) info = attempt("tikwm") { viaTikwm(url, reasons) }
         if (info == null) {
-            // Queda visible en el informe de error, sin efecto en yt-dlp
-            return YoutubeDLRequest(url).apply {
-                addCommands(listOf("--extractor-args", "rover:nota=" + reasons.joinToString(" | ").replace(Regex("[\\r\\n]"), " ").take(300)))
-            }
+            notes[url] = reasons.joinToString(" | ").replace(Regex("[\\r\\n]"), " ").take(400)
+            return YoutubeDLRequest(url)
         }
+        notes.remove(url)
         return YoutubeDLRequest(emptyList<String>()).apply {
             addOption("--load-info-json", info.absolutePath)
         }
+    }
+
+    /** Id del video. En enlaces cortos (vt./vm.) sigue la redirección sin cargar la página. */
+    private fun idOf(url: String): String? {
+        idRegex.find(url)?.let { return it.groupValues[1].also { id -> ids[url] = id } }
+        ids[url]?.let { return it }
+        var current = url
+        repeat(6) {
+            val c = (URL(current).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                setRequestProperty("User-Agent", UA)
+            }
+            try {
+                val code = c.responseCode
+                val next = c.getHeaderField("Location")
+                if (code !in 300..399 || next.isNullOrBlank()) {
+                    val body = runCatching { c.inputStream.bufferedReader().readText() }.getOrDefault("")
+                    return idRegex.find(body)?.groupValues?.get(1)?.also { ids[url] = it }
+                        ?: error("no lleva a un video (HTTP $code)")
+                }
+                current = URL(URL(current), next).toString()
+                idRegex.find(current)?.let { return it.groupValues[1].also { id -> ids[url] = id } }
+            } finally {
+                c.disconnect()
+            }
+        }
+        return null
     }
 
     private class Page(val body: String, val cookies: Map<String, String>, val finalUrl: String)
@@ -69,7 +114,7 @@ object RoverTikTok {
                 }
             }
             try {
-                c.headerFields["Set-Cookie"]?.forEach { raw ->
+                c.headerFields.filterKeys { it?.equals("Set-Cookie", true) == true }.values.flatten().forEach { raw ->
                     val pair = raw.substringBefore(';')
                     val k = pair.substringBefore('=').trim()
                     if (k.isNotEmpty()) cookies[k] = pair.substringAfter('=', "").trim()
@@ -90,18 +135,8 @@ object RoverTikTok {
         error("Demasiadas redirecciones")
     }
 
-    private fun resolve(original: String, reasons: MutableList<String>): File? {
-        var id = idRegex.find(original)?.groupValues?.get(1)
+    private fun viaPage(id: String, original: String, reasons: MutableList<String>): File? {
         val cookies = mutableMapOf<String, String>()
-        if (id == null) {
-            // Enlace corto (vt./vm.tiktok.com): seguir la redirección hasta el video
-            val p = get(original, cookies)
-            id = idRegex.find(p.finalUrl)?.groupValues?.get(1)
-                ?: idRegex.find(p.body)?.groupValues?.get(1) ?: run { reasons += "web: sin id en ${p.finalUrl.take(80)}"; return null }
-        }
-        val cached = File(cacheDir(), "$id.info.json")
-        if (cached.exists() && System.currentTimeMillis() - cached.lastModified() < CACHE_MS) return cached
-
         val pageUrl = "https://www.tiktok.com/@_/video/$id"
         var page = get(pageUrl, cookies)
         var item = itemFrom(page.body)
@@ -114,13 +149,28 @@ object RoverTikTok {
                 (if (page.body.contains("id=\"cs\"")) ", verificación" else "") + ")"
             return null
         }
-        val video = item.optJSONObject("video") ?: run { reasons += "web: sin video (¿fotos?)"; return null }
+        val cookieHeader = page.cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }
+        return save(id, original, item, cookieHeader, UA, "web", reasons)
+    }
+
+    private fun viaBrowser(id: String, original: String, reasons: MutableList<String>): File? {
+        val found = RoverWebTikTok.fetch(id)
+            ?: run { reasons += "navegador: la página no mostró el video"; return null }
+        return save(id, original, found.item, found.cookies, found.userAgent, "navegador", reasons)
+    }
+
+    /** Escribe el video como archivo de información para yt-dlp. */
+    private fun save(
+        id: String, original: String, item: JSONObject, cookieHeader: String, userAgent: String,
+        source: String, reasons: MutableList<String>,
+    ): File? {
+        if (item.has("imagePost")) { reasons += "fotos"; return null }
+        val video = item.optJSONObject("video") ?: run { reasons += "$source: sin video"; return null }
         val author = item.optJSONObject("author")
         val uniqueId = author?.optString("uniqueId").orEmpty()
 
-        val cookieHeader = page.cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }
         val headers = JSONObject()
-            .put("User-Agent", UA)
+            .put("User-Agent", userAgent)
             .put("Referer", "https://www.tiktok.com/")
             .apply { if (cookieHeader.isNotEmpty()) put("Cookie", cookieHeader) }
 
@@ -156,7 +206,7 @@ object RoverTikTok {
             }
         }
         addFormat("nw-play", video.optString("playAddr"), video.optInt("width"), video.optInt("height"), video.optString("codecType"), null, "sin marca de agua")
-        if (formats.length() == 0) { reasons += "web: sin direcciones"; return null }
+        if (formats.length() == 0) { reasons += "$source: sin direcciones"; return null }
 
         val desc = item.optString("desc").trim()
         val info = JSONObject().apply {
@@ -178,8 +228,7 @@ object RoverTikTok {
             put("http_headers", headers)
             put("formats", formats)
         }
-        cached.writeText(info.toString())
-        return cached
+        return File(cacheDir(), "$id.info.json").apply { writeText(info.toString()) }
     }
 
     private val dataRegex = Regex("""<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
@@ -191,7 +240,7 @@ object RoverTikTok {
         val keys = scope.keys().asSequence().sortedByDescending { it == "webapp.video-detail" }
         for (k in keys) {
             val item = scope.optJSONObject(k)?.optJSONObject("itemInfo")?.optJSONObject("itemStruct")
-            if (item != null && item.has("video")) return item
+            if (item != null && (item.has("video") || item.has("imagePost"))) return item
         }
         return null
     }
@@ -256,7 +305,7 @@ object RoverTikTok {
             formats.put(JSONObject().put("format_id", "nw-sd").put("url", it).put("ext", "mp4").put("protocol", "https")
                 .put("vcodec", "h264").put("acodec", "aac").put("quality", 1).put("format_note", "sin marca de agua").put("http_headers", headers))
         }
-        if (formats.length() == 0) { reasons += "tikwm: sin video (¿fotos?)"; return null }
+        if (formats.length() == 0) { reasons += "fotos"; return null }
         val author = d.optJSONObject("author")
         val uniqueId = author?.optString("unique_id").orEmpty()
         val title = d.optString("title").trim()

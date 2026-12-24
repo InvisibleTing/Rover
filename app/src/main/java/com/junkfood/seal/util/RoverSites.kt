@@ -52,11 +52,26 @@ object RoverSites {
     fun displayName(url: String?): String? =
         siteOf(url)?.name ?: hostOf(url)?.removePrefix("www.")?.removePrefix("m.")
 
-    fun isConnected(site: RoverSite, cookieDomains: Collection<String>): Boolean =
-        cookieDomains.any { raw ->
+    /** Cookie que solo existe con la sesión iniciada (visitar el sitio no basta para tenerla). */
+    private val sessionCookies = mapOf(
+        "X / Twitter" to setOf("auth_token"),
+        "Instagram" to setOf("sessionid"),
+        "Facebook" to setOf("c_user"),
+        "TikTok" to setOf("sessionid", "sessionid_ss"),
+        "YouTube" to setOf("SAPISID", "__Secure-3PAPISID", "LOGIN_INFO"),
+        "Bilibili (China)" to setOf("SESSDATA"),
+        "Reddit" to setOf("reddit_session"),
+        "Twitch" to setOf("auth-token"),
+    )
+
+    /** [cookies]: pares dominio → nombre. */
+    fun isConnected(site: RoverSite, cookies: Collection<Pair<String, String>>): Boolean {
+        val names = sessionCookies[site.name]
+        return cookies.any { (raw, name) ->
             val d = raw.trimStart('.').lowercase()
-            site.domains.any { matches(d, it) }
+            site.domains.any { matches(d, it) } && (names == null || name in names)
         }
+    }
 
     private val loginHints = listOf(
         "sign in", "log in", "login", "logged-in", "cookies", "authentication",
@@ -71,7 +86,7 @@ object RoverSites {
     fun looksLikeLoginError(report: String?, url: String?): Boolean {
         val site = siteOf(url) ?: return false
         if (site !in accountSites) return false
-        val text = report?.lowercase() ?: return false
+        val text = RoverErrors.core(report).lowercase()
         if ("challenge" in text || "javascript runtime" in text) return false
         return loginHints.any { it in text } ||
             (site.name in strictLoginSites && "unavailable" in text)

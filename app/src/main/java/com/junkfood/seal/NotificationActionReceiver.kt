@@ -17,8 +17,12 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
         const val ACTION_CANCEL_TASK = 0
         const val ACTION_ERROR_REPORT = 1
+        const val ACTION_QUEUE_PAUSE = 2
+        const val ACTION_QUEUE_RETRY = 3
+        const val ACTION_QUEUE_REMOVE = 4
 
         const val ACTION_KEY = PACKAGE_NAME_PREFIX + "action"
+        const val QUEUE_ID_KEY = PACKAGE_NAME_PREFIX + "queueId"
         const val TASK_ID_KEY = PACKAGE_NAME_PREFIX + "taskId"
 
         const val NOTIFICATION_ID_KEY = PACKAGE_NAME_PREFIX + "notificationId"
@@ -35,6 +39,10 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 val taskId = intent.getStringExtra(TASK_ID_KEY)
                 cancelTask(taskId, notificationId)
             }
+
+            ACTION_QUEUE_PAUSE -> RoverQueue.pause(intent.getLongExtra(QUEUE_ID_KEY, 0))
+            ACTION_QUEUE_RETRY -> RoverQueue.retry(intent.getLongExtra(QUEUE_ID_KEY, 0))
+            ACTION_QUEUE_REMOVE -> RoverQueue.remove(intent.getLongExtra(QUEUE_ID_KEY, 0))
 
             ACTION_ERROR_REPORT -> {
                 val errorReport = intent.getStringExtra(ERROR_REPORT_KEY)

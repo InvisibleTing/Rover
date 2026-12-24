@@ -90,6 +90,10 @@ class App : Application() {
 
         Thread.setDefaultUncaughtExceptionHandler { _, e ->
             startCrashReportActivity(e)
+            // Si murió el hilo de la pantalla la app queda congelada: cerrarla deja ver el informe
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                android.os.Process.killProcess(android.os.Process.myPid())
+            }
         }
     }
 
@@ -115,8 +119,6 @@ class App : Application() {
 
         private val connection = object : ServiceConnection {
             override fun onServiceConnected(className: ComponentName, service: IBinder) {
-                val binder = service as DownloadService.DownloadServiceBinder
-                isServiceRunning = true
             }
 
             override fun onServiceDisconnected(arg0: ComponentName) {
@@ -125,6 +127,8 @@ class App : Application() {
 
         fun startService() {
             if (isServiceRunning) return
+            // Se marca al pedirlo: esperar a la conexión dejaba el servicio vivo si la descarga era muy corta
+            isServiceRunning = true
             Intent(context.applicationContext, DownloadService::class.java).also { intent ->
                 context.applicationContext.bindService(intent, connection, Context.BIND_AUTO_CREATE)
             }

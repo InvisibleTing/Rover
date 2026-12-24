@@ -76,8 +76,8 @@ fun matchUrlFromClipboard(string: String, isMatchingMultiLink: Boolean = false):
     }
 }
 
-fun matchUrlFromSharedText(s: String): String {
-    matchUrlFromString(s).run {
+fun matchUrlFromSharedText(s: String, multiple: Boolean = false): String {
+    (if (multiple) matchAllUrls(s).joinToString("\n") else matchUrlFromString(s)).run {
         if (isEmpty())
             ToastUtil.makeToast(R.string.share_fail_msg)
 //            else makeToast(R.string.share_success_msg)
@@ -102,6 +102,10 @@ fun matchUrlFromString(s: String, isMatchingMultiLink: Boolean = false): String 
     return builder.toString()
 }
 
+
+/** Rover: todos los enlaces distintos de un texto, en orden. */
+fun matchAllUrls(s: String): List<String> =
+    matchUrlFromString(s, isMatchingMultiLink = true).lines().filter { it.isNotBlank() }.distinct()
 
 fun connectWithDelimiter(vararg strings: String?, delimiter: String): String =
     strings

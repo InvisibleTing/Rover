@@ -30,14 +30,6 @@ object RoverPrefs {
 
     fun archiveFile(): File = File(App.context.filesDir, "rover_archive.txt")
 
-    /** true mientras se ejecuta una descarga pedida con «Descargar de nuevo». */
-    @Volatile
-    var archiveBypassActive: Boolean = false
-
-    /** «Descargar de nuevo»: ignora el registro de descargas solo para la próxima descarga. */
-    @Volatile
-    var bypassArchiveOnce: Boolean = false
-
     /** Mismo formato que yt-dlp: «<extractor en minúsculas> <id>». */
     fun isInArchive(extractorKey: String?, id: String?): Boolean {
         if (extractorKey.isNullOrBlank() || id.isNullOrBlank()) return false

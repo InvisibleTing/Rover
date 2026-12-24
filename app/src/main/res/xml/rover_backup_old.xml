@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La bóveda y las sesiones iniciadas no salen del teléfono -->
+<full-backup-content>
+    <exclude domain="file" path="vault" />
+    <exclude domain="file" path="rover_queue.json" />
+    <exclude domain="root" path="app_webview" />
+    <exclude domain="database" path="." />
+</full-backup-content>

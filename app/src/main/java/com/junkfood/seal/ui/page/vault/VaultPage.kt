@@ -8,7 +8,6 @@ import android.hardware.biometrics.BiometricPrompt
 import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.os.CancellationSignal
-import android.view.WindowManager
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -102,8 +101,8 @@ fun VaultPage(onBack: () -> Unit, onOpenPlayer: (String) -> Unit) {
     // Sin capturas de pantalla ni vista previa en recientes mientras la bóveda está abierta
     DisposableEffect(Unit) {
         val window = context.findActivity()?.window
-        window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+        RoverVault.secure(window, true)
+        onDispose { RoverVault.secure(window, false) }
     }
 
     Scaffold(topBar = {
@@ -374,7 +373,12 @@ private fun VaultTile(file: File, onClick: () -> Unit, onLongClick: () -> Unit) 
                 MediaMetadataRetriever().run {
                     try {
                         setDataSource(file.absolutePath)
-                        getFrameAtTime(1_000_000)
+                        // Reducida: a tamaño completo, una bóveda grande agotaba la memoria
+                        getFrameAtTime(1_000_000)?.let { full ->
+                            val w = 360
+                            if (full.width <= w) full
+                            else Bitmap.createScaledBitmap(full, w, (full.height * w / full.width).coerceAtLeast(1), true)
+                        }
                     } finally {
                         release()
                     }

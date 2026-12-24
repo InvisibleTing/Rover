@@ -236,6 +236,69 @@ object NotificationUtil {
             }
     }
 
+    private fun queueAction(itemId: Long, notificationId: Int, action: Int, report: String? = null): PendingIntent =
+        PendingIntent.getBroadcast(
+            context.applicationContext,
+            notificationId * 31 + action,
+            Intent(context.applicationContext, NotificationActionReceiver::class.java)
+                .putExtra(NotificationActionReceiver.QUEUE_ID_KEY, itemId)
+                .putExtra(NOTIFICATION_ID_KEY, notificationId)
+                .putExtra(ACTION_KEY, action)
+                .apply { report?.let { putExtra(ERROR_REPORT_KEY, it) } },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
+        context.applicationContext, 7,
+        Intent(context.applicationContext, com.junkfood.seal.MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    /** Rover: descarga de la cola en curso, con «Pausar» y «Cancelar». */
+    fun notifyQueueProgress(itemId: Long, notificationId: Int, title: String, progress: Int, text: String?) {
+        if (!PreferenceUtil.getValue(NOTIFICATION)) return
+        NotificationCompat.Builder(context, CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_seal)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setProgress(PROGRESS_MAX, progress.coerceIn(0, 100), progress <= 0)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(openAppIntent())
+            .addAction(0, context.getString(R.string.rover_queue_pause),
+                queueAction(itemId, notificationId, NotificationActionReceiver.ACTION_QUEUE_PAUSE))
+            .addAction(0, context.getString(R.string.cancel),
+                queueAction(itemId, notificationId, NotificationActionReceiver.ACTION_QUEUE_REMOVE))
+            .run { notificationManager.notify(notificationId, build()) }
+    }
+
+    fun notifyQueueDone(notificationId: Int, title: String, path: String?) {
+        val intent = FileUtil.createIntentForOpeningFile(path)?.let {
+            PendingIntent.getActivity(context, notificationId, it, PendingIntent.FLAG_IMMUTABLE)
+        }
+        finishNotification(
+            notificationId, title = title, intent = intent,
+            text = context.getString(if (path == null) R.string.status_completed else R.string.download_finish_notification)
+        )
+    }
+
+    /** Rover: motivo en palabras simples, con «Reintentar» y «Copiar informe». */
+    fun notifyQueueFailed(itemId: Long, notificationId: Int, title: String, reason: String, report: String) {
+        notificationManager.cancel(notificationId)
+        if (!PreferenceUtil.getValue(NOTIFICATION)) return
+        NotificationCompat.Builder(context, CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_seal)
+            .setContentTitle(reason)
+            .setContentText(title)
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent())
+            .addAction(0, context.getString(R.string.rover_queue_retry),
+                queueAction(itemId, notificationId, NotificationActionReceiver.ACTION_QUEUE_RETRY))
+            .addAction(0, context.getString(R.string.rover_copy_report),
+                // Android corta los mensajes muy grandes: basta con el final del informe
+                queueAction(itemId, notificationId, ACTION_ERROR_REPORT, report.takeLast(20_000)))
+            .run { notificationManager.notify(notificationId, build()) }
+    }
+
     fun cancelAllNotifications() {
         notificationManager.cancelAll()
     }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La bóveda y las sesiones iniciadas no salen del teléfono -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="vault" />
+        <exclude domain="file" path="rover_queue.json" />
+        <exclude domain="root" path="app_webview" />
+        <exclude domain="database" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="vault" />
+        <exclude domain="file" path="rover_queue.json" />
+        <exclude domain="root" path="app_webview" />
+        <exclude domain="database" path="." />
+    </device-transfer>
+</data-extraction-rules>

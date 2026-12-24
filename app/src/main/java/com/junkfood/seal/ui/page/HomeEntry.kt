@@ -69,6 +69,8 @@ import com.junkfood.seal.ui.page.download.DownloadPage
 import com.junkfood.seal.ui.page.download.DownloadViewModel
 import com.junkfood.seal.ui.page.download.FormatPage
 import com.junkfood.seal.ui.page.download.PlaylistSelectionPage
+import com.junkfood.seal.RoverQueue
+import com.junkfood.seal.ui.page.queue.RoverQueuePage
 import com.junkfood.seal.ui.page.settings.SettingsPage
 import com.junkfood.seal.ui.page.settings.about.AboutPage
 import com.junkfood.seal.ui.page.settings.about.CreditsPage
@@ -234,6 +236,13 @@ fun HomeEntry(
                         navController.navigate(Route.COOKIE_GENERATOR_WEBVIEW)
                     },
                     onNavigateToAccounts = { navigateToTab(Route.ACCOUNTS) },
+                    onNavigateToQueue = {
+                        navController.navigate(Route.DOWNLOAD_QUEUE) { launchSingleTop = true }
+                    },
+                    onOpenPlayer = { path ->
+                        PlayerRequest.path = path
+                        navController.navigate(Route.PLAYER)
+                    },
                     downloadViewModel = downloadViewModel
                 )
             }
@@ -284,7 +293,19 @@ fun HomeEntry(
                 )
             }
 
-//            animatedComposable(Route.DOWNLOAD_QUEUE) { DownloadQueuePage { onNavigateBack() } }
+            slideInVerticallyComposable(Route.DOWNLOAD_QUEUE) {
+                RoverQueuePage(
+                    onBack = onNavigateBack,
+                    onOpenPlayer = { path ->
+                        PlayerRequest.path = path
+                        navController.navigate(Route.PLAYER)
+                    },
+                    onNavigateToAccounts = {
+                        onNavigateBack()
+                        navigateToTab(Route.ACCOUNTS)
+                    }
+                )
+            }
             slideInVerticallyComposable(Route.PLAYLIST) { PlaylistSelectionPage { onNavigateBack() } }
             slideInVerticallyComposable(Route.FORMAT_SELECTION) { FormatPage(downloadViewModel) { onNavigateBack() } }
             settingsGraph(
@@ -306,7 +327,7 @@ fun HomeEntry(
         val downloaderState by Downloader.downloaderState.collectAsStateWithLifecycle()
 
         LaunchedEffect(Unit) {
-            if (downloaderState !is Downloader.State.Idle) return@LaunchedEffect
+            if (downloaderState !is Downloader.State.Idle || RoverQueue.isBusy) return@LaunchedEffect
 
             if (!YT_DLP_AUTO_UPDATE.getBoolean() && YT_DLP_VERSION.getString()
                     .isNotEmpty()

@@ -26,8 +26,18 @@ object RoverLibrarySync {
     /** Lo que quitas de la Biblioteca no vuelve a aparecer en la próxima revisión. */
     fun forget(paths: List<String>) {
         runCatching {
-            val set = forgotten(); set.addAll(paths)
+            // Los que ya no existen no hace falta recordarlos (salvo los que se acaban de quitar)
+            val set = forgotten().filterTo(mutableSetOf()) { File(it).exists() }
+            set.addAll(paths)
             forgottenFile().writeText(set.joinToString("\n"))
+        }
+    }
+
+    /** Vuelve a permitir un archivo (por ejemplo, al sacarlo de la bóveda). */
+    fun unforget(path: String) {
+        runCatching {
+            val set = forgotten()
+            if (set.remove(path)) forgottenFile().writeText(set.joinToString("\n"))
         }
     }
 
@@ -46,6 +56,7 @@ object RoverLibrarySync {
             val knownPaths = known.map { it.videoPath }.toSet()
             val skip = forgotten()
             val vault = RoverPrefs.vaultDir().absolutePath
+            val temp = FileUtil.getExternalTempDir().absolutePath + File.separator
             val dirs = listOf(App.videoDownloadDir, App.audioDownloadDir, App.privateDownloadDir)
                 .map { File(it) }.filter { it.isDirectory }.distinctBy { it.absolutePath }
             val found = dirs.flatMap { dir ->
@@ -56,6 +67,8 @@ object RoverLibrarySync {
                             !it.name.contains(".part") && !it.name.matches(Regex(".*\\.f\\d+\\.[^.]+$")) &&
                             !it.name.startsWith(".") && it.length() > 0 &&
                             !it.absolutePath.startsWith(vault) &&
+                            // Pedazos de descargas en curso: no son videos terminados
+                            !it.absolutePath.startsWith(temp) &&
                             it.absolutePath !in knownPaths && it.absolutePath !in skip
                     }.toList()
             }.distinctBy { it.absolutePath }

@@ -166,14 +166,13 @@ object UpdateUtil {
             return@find it.name?.contains(preferredArch) ?: false
         }?.browserDownloadUrl ?: return@withContext emptyFlow()
         val request = Request.Builder().url(targetUrl).build()
-        try {
-            val response = client.newCall(request).execute()
-            val responseBody = response.body
-            return@withContext responseBody.downloadFileWithProgress(context.getLatestApk())
-        } catch (e: Exception) {
-            e.printStackTrace()
+        // Un fallo aquí se avisa en pantalla (antes el botón de actualizar no hacía nada)
+        val response = client.newCall(request).execute()
+        if (!response.isSuccessful) {
+            response.close()
+            throw java.io.IOException("HTTP ${response.code}")
         }
-        emptyFlow()
+        response.body.downloadFileWithProgress(context.getLatestApk())
     }
 
 
