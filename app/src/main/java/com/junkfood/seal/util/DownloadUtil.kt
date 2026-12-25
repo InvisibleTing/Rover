@@ -298,7 +298,10 @@ object DownloadUtil {
     }
 
     private fun YoutubeDLRequest.enableCookies(userAgentString: String): YoutubeDLRequest =
-        this.addOption("--cookies", cookiesCopy().absolutePath).apply {
+        // Rover ya resolvió el video y le puso sus propias cookies. Sumar las guardadas repite
+        // «tt_chain_token» con otro valor, y TikTok responde 403 al bajar el archivo.
+        if ("--load-info-json" in buildCommand()) this
+        else this.addOption("--cookies", cookiesCopy().absolutePath).apply {
             if (userAgentString.isNotEmpty()) {
                 addOption("--add-header", "User-Agent:$userAgentString")
             }

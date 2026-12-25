@@ -33,9 +33,19 @@ object RoverTikTok {
 
     fun noteFor(url: String): String? = notes[url]
 
-    /** Olvida lo guardado de este enlace (las direcciones de TikTok vencen) para pedirlo de nuevo. */
-    fun forget(url: String) {
-        ids[url]?.let { File(cacheDir(), "$it.info.json").delete() }
+    /** De dónde salió el último intento de cada video, y qué fuentes ya fueron rechazadas. */
+    private val used = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val rejected = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
+
+    /**
+     * Olvida lo guardado de este enlace (las direcciones de TikTok vencen) para pedirlo de nuevo.
+     * Si TikTok rechazó el archivo, el próximo intento usa otra fuente en vez de repetir la misma.
+     */
+    fun forget(url: String, blocked: Boolean) {
+        val id = ids[url] ?: return
+        File(cacheDir(), "$id.info.json").delete()
+        val source = used.remove(id) ?: return
+        if (blocked) rejected[id] = rejected[id].orEmpty() + source
     }
 
     /** Request de yt-dlp: con el info-json resuelto por Rover si se pudo, o con la URL tal cual. */
@@ -49,16 +59,25 @@ object RoverTikTok {
         val cached = id?.let { File(cacheDir(), "$it.info.json") }
             ?.takeIf { it.exists() && System.currentTimeMillis() - it.lastModified() < CACHE_MS }
         var info = cached
-        if (info == null && id != null) info = attempt("web") { viaPage(id, url, reasons) }
-        if (info == null && id != null && "fotos" !in reasons) info = attempt("navegador") { viaBrowser(id, url, reasons) }
-        if (info == null && "fotos" !in reasons) info = attempt("tikwm") { viaTikwm(url, reasons) }
-        if (info == null) {
+        fun from(source: String, block: () -> File?) {
+            if (info != null || id == null || "fotos" in reasons) return
+            if (source in rejected[id].orEmpty()) { reasons += "$source: rechazó el archivo"; return }
+            info = attempt(source, block)?.also { used[id] = source }
+        }
+        from("web") { viaPage(id!!, url, reasons, plain = false) }
+        // Misma página, pero con la dirección que no depende de cookies
+        if (id != null && "web" in rejected[id].orEmpty()) from("web directo") { viaPage(id!!, url, reasons, plain = true) }
+        from("navegador") { viaBrowser(id!!, url, reasons) }
+        from("tikwm") { viaTikwm(url, reasons) }
+        val ready = info
+        if (ready == null) {
+            id?.let { rejected.remove(it) } // ya se probó todo: la próxima vez, desde el principio
             notes[url] = reasons.joinToString(" | ").replace(Regex("[\\r\\n]"), " ").take(400)
             return YoutubeDLRequest(url)
         }
         notes.remove(url)
         return YoutubeDLRequest(emptyList<String>()).apply {
-            addOption("--load-info-json", info.absolutePath)
+            addOption("--load-info-json", ready.absolutePath)
         }
     }
 
@@ -135,7 +154,7 @@ object RoverTikTok {
         error("Demasiadas redirecciones")
     }
 
-    private fun viaPage(id: String, original: String, reasons: MutableList<String>): File? {
+    private fun viaPage(id: String, original: String, reasons: MutableList<String>, plain: Boolean): File? {
         val cookies = mutableMapOf<String, String>()
         val pageUrl = "https://www.tiktok.com/@_/video/$id"
         var page = get(pageUrl, cookies)
@@ -150,7 +169,7 @@ object RoverTikTok {
             return null
         }
         val cookieHeader = page.cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }
-        return save(id, original, item, cookieHeader, UA, "web", reasons)
+        return save(id, original, item, cookieHeader, UA, if (plain) "web directo" else "web", reasons, plain)
     }
 
     private fun viaBrowser(id: String, original: String, reasons: MutableList<String>): File? {
@@ -162,7 +181,7 @@ object RoverTikTok {
     /** Escribe el video como archivo de información para yt-dlp. */
     private fun save(
         id: String, original: String, item: JSONObject, cookieHeader: String, userAgent: String,
-        source: String, reasons: MutableList<String>,
+        source: String, reasons: MutableList<String>, plain: Boolean = false,
     ): File? {
         if (item.has("imagePost")) { reasons += "fotos"; return null }
         val video = item.optJSONObject("video") ?: run { reasons += "$source: sin video"; return null }
@@ -197,7 +216,8 @@ object RoverTikTok {
                 val b = arr.optJSONObject(i) ?: continue
                 val addr = b.optJSONObject("PlayAddr") ?: continue
                 val urls = addr.optJSONArray("UrlList") ?: continue
-                val url = (0 until urls.length()).map { urls.optString(it) }.firstOrNull { it.startsWith("http") }
+                val url = (0 until urls.length()).map { urls.optString(it) }
+                    .firstOrNull { it.startsWith("http") && ("/aweme/v1/play" in it) == plain }
                 addFormat(
                     "nw-${b.optString("GearName", i.toString())}", url,
                     addr.optInt("Width"), addr.optInt("Height"), b.optString("CodecType"),
@@ -205,7 +225,7 @@ object RoverTikTok {
                 )
             }
         }
-        addFormat("nw-play", video.optString("playAddr"), video.optInt("width"), video.optInt("height"), video.optString("codecType"), null, "sin marca de agua")
+        if (!plain) addFormat("nw-play", video.optString("playAddr"), video.optInt("width"), video.optInt("height"), video.optString("codecType"), null, "sin marca de agua")
         if (formats.length() == 0) { reasons += "$source: sin direcciones"; return null }
 
         val desc = item.optString("desc").trim()

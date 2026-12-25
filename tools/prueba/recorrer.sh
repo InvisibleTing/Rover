@@ -19,6 +19,15 @@ adb logcat -c
 adb shell am start -n $A -a android.intent.action.MAIN >/dev/null
 sleep 45; shot 02-inicio; t Cerrar 0 3; adb shell settings put global animator_duration_scale 10; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16; do shot 02b-intro-$i; sleep 2; done; sleep 20; adb shell settings put global animator_duration_scale 1; t Cerrar 0 3; shot 03-explorar
 [ "$1" = intro ] && { echo "== FIN"; exit 0; }
+if [ "$1" = tiktok ]; then
+  echo "== TikTok con cookies guardadas"
+  t Cuentas 0 4; t "Usar mis cuentas al descargar" 0 3; t TikTok 0 30; shot 03b-tiktok-web; back 4; back 2; shot 03c-cuentas; t Explorar 0 3
+  for u in ZStekNV2q ZSGsEvM5c; do
+    compartir "https://vt.tiktok.com/$u/" 6; t "Iniciar descarga" -1 45; t Descargar -1 45; shot 04-$u; adb shell ls -la /sdcard/Download/Rover; cola
+  done
+  adb shell "run-as $P ls -la cache/cookies.txt cache/rover_cookies"; adb shell "run-as $P cat cache/cookies.txt" | cut -f1,6 | sort -u | head -20
+  adb logcat -d | grep -E "RoverQueue|RoverTikTok|FATAL" | cut -c1-260 | head -30; echo "== FIN"; exit 0
+fi
 echo "== varios enlaces de una vez"; compartir "mira $S/lento1.mp4 y $S/lento2.mp4 $S/lento3.mp4 $S/inestable.mp4 $S/bloqueado.mp4" 6; shot 04-compartir
 t "Iniciar descarga" -1 14; shot 06-cola-explorar
 adb shell cmd statusbar expand-notifications; sleep 3; shot 07-notificaciones; adb shell cmd statusbar collapse; sleep 2

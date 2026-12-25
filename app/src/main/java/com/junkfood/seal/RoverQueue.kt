@@ -369,8 +369,8 @@ object RoverQueue {
             error.message ?: error.toString(),
             RoverTikTok.noteFor(source)?.let { "${RoverErrors.NOTE} $it" }
         ).joinToString("\n").takeLast(60_000)
-        RoverTikTok.forget(source)
         val kind = RoverErrors.classify(report, item.url)
+        RoverTikTok.forget(source, blocked = kind == RoverErrors.Kind.BLOCKED)
         val attempt = (find(item.id) ?: return).attempt
         if (autoRetryState.value && kind.retryable && attempt < maxAttempts) {
             val wait = RETRY_DELAYS[attempt]
