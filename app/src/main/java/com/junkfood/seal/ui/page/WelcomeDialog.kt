@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Downloading
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.SettingsSuggest
-import androidx.compose.material.icons.outlined.Subscriptions
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -61,24 +61,24 @@ fun WelcomeDialog(onClick: () -> Unit) {
         }, title = { Text(stringResource(R.string.user_guide)) }, text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 IconDescription(
-                    icon = Icons.Outlined.ContentPaste,
-                    description = stringResource(R.string.paste_desc)
+                    icon = Icons.Outlined.TouchApp,
+                    description = stringResource(R.string.rover_guide_1)
                 )
                 IconDescription(
-                    icon = Icons.Outlined.FileDownload,
-                    description = stringResource(R.string.download_desc)
+                    icon = Icons.Outlined.Share,
+                    description = stringResource(R.string.rover_guide_2)
                 )
                 IconDescription(
-                    icon = Icons.Outlined.Subscriptions,
-                    description = stringResource(R.string.download_history_desc)
+                    icon = Icons.Outlined.VideoLibrary,
+                    description = stringResource(R.string.rover_guide_3)
                 )
                 IconDescription(
-                    icon = Icons.Outlined.Downloading,
-                    description = stringResource(R.string.battery_settings_desc)
+                    icon = Icons.Outlined.PersonOutline,
+                    description = stringResource(R.string.rover_guide_4)
                 )
                 IconDescription(
-                    icon = Icons.Outlined.SettingsSuggest,
-                    description = stringResource(R.string.check_download_settings_desc)
+                    icon = Icons.Outlined.BatteryChargingFull,
+                    description = stringResource(R.string.rover_guide_5)
                 )
                 if ((showWelcomeDialog > 1))
                     CheckBoxItem(

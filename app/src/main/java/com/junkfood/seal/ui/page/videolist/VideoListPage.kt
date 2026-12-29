@@ -1,5 +1,7 @@
 package com.junkfood.seal.ui.page.videolist
 
+import androidx.compose.foundation.layout.WindowInsets
+import com.junkfood.seal.ui.rover.LocalDockSpace
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -275,6 +277,7 @@ fun VideoListPage(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Column {
                 RoverHeader(stringResource(R.string.rover_tab_library)) {
@@ -367,7 +370,8 @@ fun VideoListPage(
                 exit = shrinkVertically() + fadeOut()
             ) {
                 BottomAppBar(
-                    modifier = Modifier
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                    modifier = Modifier.padding(bottom = LocalDockSpace.current)
                 ) {
                     val selectAllText = stringResource(R.string.select_all)
                     TriStateCheckbox(
@@ -415,7 +419,7 @@ fun VideoListPage(
             }
         },
         snackbarHost = {
-            SnackbarHost(hostState = hostState)
+            SnackbarHost(hostState = hostState, modifier = Modifier.padding(bottom = LocalDockSpace.current))
         }
     ) { innerPadding ->
         if (fullVideoList.isEmpty()) Column(
@@ -504,7 +508,9 @@ fun VideoListPage(
                     onClick = { tap(info) }, onLongClick = { startSelecting(info) }, onMore = { more(info) }
                 )
             }
-            item(key = "fin", span = StaggeredGridItemSpan.FullLine) { Spacer(Modifier.height(24.dp)) }
+            item(key = "fin", span = StaggeredGridItemSpan.FullLine) {
+                Spacer(Modifier.height(20.dp + if (isSelectEnabled) 0.dp else LocalDockSpace.current))
+            }
         }
     }
 

@@ -21,7 +21,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.em
 import com.junkfood.seal.ui.common.LocalDarkTheme
 import com.junkfood.seal.ui.rover.RiftButton
-import com.junkfood.seal.ui.rover.RoverLine
+import com.junkfood.seal.ui.rover.LocalDockSpace
+import com.junkfood.seal.ui.rover.RoverPanel
 import com.junkfood.seal.ui.rover.RoverSky
 import com.junkfood.seal.ui.rover.RoverTab
 import com.junkfood.seal.ui.rover.RoverToggle
@@ -350,7 +351,7 @@ fun DownloadPageImpl(
     RoverSky(veil = if (queue.isEmpty()) 0.56f else 0.44f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // La grieta ocupa lo que deja libre el resto; con descargas en curso cede sitio
-            val room = maxHeight * if (queue.isEmpty()) 0.45f else 0.34f
+            val room = maxHeight * if (queue.isEmpty()) 0.44f else 0.33f
             val riftHeight by animateDpAsState(room.coerceIn(190.dp, 520.dp), label = "alto de la grieta")
             Column(
                 modifier = Modifier
@@ -411,11 +412,12 @@ fun DownloadPageImpl(
 
                 RiftStatus(target, copied = viewState.url.isBlank(), fetching = fetching, onCancel = onCancel)
 
-                Column(Modifier.padding(horizontal = 22.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    RoverPanel(Modifier.padding(top = 4.dp)) {
                     UrlLine(viewState.url, errorState != Downloader.ErrorState.None, onDone = onRift, onChange = onUrlChanged)
                     FlowRow(
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                     ) {
                         Row(Modifier.offset(x = (-10).dp)) {
                             RoverTab(stringResource(R.string.rover_mode_video), !audioOnly, {
@@ -438,11 +440,11 @@ fun DownloadPageImpl(
                             })
                         }
                     }
+                    }
 
                     AnimatedVisibility(visible = errorState != Downloader.ErrorState.None) {
-                        Column(Modifier.padding(top = 16.dp)) {
+                        RoverPanel(Modifier.padding(top = 12.dp)) {
                             val kind = remember(errorState) { RoverErrors.classify(errorState.report, errorState.url) }
-                            RoverLine()
                             Text(
                                 stringResource(kind.title),
                                 style = MaterialTheme.typography.titleMedium,
@@ -453,6 +455,7 @@ fun DownloadPageImpl(
                                 kind = kind, url = errorState.url, report = errorState.report,
                                 onRetry = onRetry, onNavigateToAccounts = onNavigateToAccounts
                             )
+                            Spacer(Modifier.height(12.dp))
                         }
                     }
 
@@ -460,10 +463,10 @@ fun DownloadPageImpl(
                         onOpenQueue = onNavigateToQueue,
                         onOpenPlayer = onOpenPlayer,
                         onNavigateToAccounts = onNavigateToAccounts,
-                        modifier = Modifier.padding(top = 14.dp)
+                        modifier = Modifier.padding(top = 12.dp)
                     )
-                    com.junkfood.seal.bubble.BubbleToggleCard(modifier = Modifier.padding(top = 18.dp))
-                    Spacer(Modifier.height(36.dp))
+                    com.junkfood.seal.bubble.BubbleToggleCard(modifier = Modifier.padding(top = 12.dp))
+                    Spacer(Modifier.height(28.dp + LocalDockSpace.current))
                 }
             }
         }

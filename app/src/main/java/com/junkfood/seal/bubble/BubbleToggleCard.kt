@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import com.junkfood.seal.ui.rover.RoverSwitch as Switch
+import com.junkfood.seal.ui.rover.glass
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -82,9 +83,9 @@ fun BubbleToggleCard(modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
     Surface(
         onClick = ::toggle,
-        shape = com.junkfood.seal.ui.rover.RoverCut,
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
-        modifier = Modifier.fillMaxWidth()
+        color = androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth().glass()
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),

@@ -1,5 +1,8 @@
 package com.junkfood.seal.ui.page.accounts
 
+import com.junkfood.seal.ui.rover.LocalDockSpace
+import com.junkfood.seal.ui.rover.RoverPanel
+import com.junkfood.seal.ui.rover.glass
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Tune
 import com.junkfood.seal.ui.rover.RoverHeader
@@ -15,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -110,25 +112,28 @@ fun AccountsPage(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
+                }
+                RoverPanel(Modifier.padding(horizontal = 16.dp)) {
                     RoverSwitchRow(
                         stringResource(R.string.rover_accounts_use), cookiesEnabled, {
                             cookiesEnabled = it
                             COOKIES.updateBoolean(it)
                         }, strong = true
                     )
-                    RoverLine()
-                    Spacer(Modifier.height(10.dp))
+                    RoverSites.accountSites.forEach { site ->
+                        RoverLine()
+                        SiteRow(site, RoverSites.isConnected(site, siteCookies)) { openLogin(site) }
+                    }
                 }
-            }
-            items(RoverSites.accountSites) { site ->
-                SiteRow(site, RoverSites.isConnected(site, siteCookies)) { openLogin(site) }
             }
             item {
                 Column(
                     Modifier
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
                         .fillMaxWidth()
+                        .glass()
                         .clickable(onClick = onOpenAdvanced)
-                        .padding(horizontal = 22.dp, vertical = 16.dp)
+                        .padding(16.dp)
                 ) {
                     Text(stringResource(R.string.rover_other_site), style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -137,7 +142,7 @@ fun AccountsPage(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(20.dp + LocalDockSpace.current))
             }
         }
     }
@@ -146,13 +151,10 @@ fun AccountsPage(
 @Composable
 private fun SiteRow(site: RoverSite, connected: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 22.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).height(58.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(58.dp)) {
             SiteShard(site.color.copy(alpha = if (connected) 1f else 0.4f))
             Text(
                 text = site.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -164,7 +166,5 @@ private fun SiteRow(site: RoverSite, connected: Boolean, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (connected) scheme.primary else scheme.onSurfaceVariant
             )
-        }
-        RoverLine()
     }
 }

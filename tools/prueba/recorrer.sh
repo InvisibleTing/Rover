@@ -17,16 +17,17 @@ adb install -r -g "$(ls app/build/outputs/apk/debug/*x86_64*.apk | head -1)"
 adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow
 adb logcat -c
 adb shell am start -n $A -a android.intent.action.MAIN >/dev/null
-sleep 45; shot 02-inicio; t Cerrar 0 3; adb shell settings put global animator_duration_scale 10; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16; do shot 02b-intro-$i; sleep 2; done; sleep 20; adb shell settings put global animator_duration_scale 1; t Cerrar 0 3; shot 03-explorar
 if [ "$1" = interfaz ]; then
-  shot 03-explorar; compartir "$S/lento1.mp4" 6; shot 04-hoja; t "Más opciones" 0 3; shot 05-hoja-mas; t Descargar -1 9; shot 06-explorar-cola
+  sleep 45; shot 02-inicio; t Cerrar 0 3; adb shell settings put global animator_duration_scale 0; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; sleep 12; t Cerrar 0 3; shot 03-explorar; compartir "$S/lento1.mp4" 6; shot 04-hoja; t "Más opciones" 0 3; shot 05-hoja-mas; t Descargar -1 9; shot 06-explorar-cola
   adb shell uiautomator dump /sdcard/v.xml >/dev/null; T=$(adb shell cat /sdcard/v.xml | grep -o 'Ver todas ([0-9]*)' | head -1); t "$T" 0 4; shot 07-descargas; back
   t Biblioteca 0 5; shot 08-biblioteca-vacia; for n in 1 2 3 4; do compartir "$S/rapido$n.mp4" 5; t Descargar -1 9; done; sleep 40; t Biblioteca 0 8; shot 09-biblioteca
   t "Mostrar más acciones" 0 4; shot 10-detalle; back; t Cuentas 0 5; shot 11-cuentas; t Explorar 0 3; t Ajustes 0 4; shot 12-ajustes; t Tema 0 4; shot 13-tema; back 2; t General 0 4; shot 14-general; back 2; back 2
   t "Modo día" 0 4; shot 15-dia; t Biblioteca 0 4; shot 16-dia-biblioteca; t Cuentas 0 4; shot 17-dia-cuentas
-  adb shell monkey -p $P --throttle 150 --pct-syskeys 0 --pct-appswitch 0 --pct-rotation 0 --pct-flip 0 --pct-majornav 5 -s 7 700 2>&1 | grep -E "injected|CRASH|crash|NOT RESP" | head
+  t Explorar 0 3; adb shell settings put global animator_duration_scale 10; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16; do shot 20-intro-$i; sleep 2; done; sleep 15
+  adb shell settings put global animator_duration_scale 1; adb shell monkey -p $P --throttle 150 --pct-syskeys 0 --pct-appswitch 0 --pct-rotation 0 --pct-flip 0 --pct-majornav 5 -s 7 700 2>&1 | grep -E "injected|CRASH|crash|NOT RESP" | head
   adb logcat -d | grep -E "FATAL EXCEPTION|ANR in" -A22 | grep -E "AndroidRuntime|ANR in" | head -40; echo "== FIN"; exit 0
 fi
+sleep 45; shot 02-inicio; t Cerrar 0 3; adb shell settings put global animator_duration_scale 10; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16; do shot 02b-intro-$i; sleep 2; done; sleep 20; adb shell settings put global animator_duration_scale 1; t Cerrar 0 3; shot 03-explorar
 [ "$1" = intro ] && { echo "== FIN"; exit 0; }
 if [ "$1" = tiktok ]; then
   echo "== TikTok con cookies guardadas"

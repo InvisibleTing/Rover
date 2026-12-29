@@ -1,5 +1,8 @@
 package com.junkfood.seal.ui.page.intro
 
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.StrokeJoin
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -17,17 +20,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -190,6 +190,17 @@ private fun DrawScope.cover(img: ImageBitmap, zoom: Float, dx: Float, dy: Float,
     }
 }
 
+/** La misma imagen de [cover], como pincel. */
+private fun DrawScope.coverBrush(img: ImageBitmap, zoom: Float, dy: Float): Brush {
+    val s = max(size.width / img.width, size.height / img.height) * zoom
+    val shader = ImageShader(img)
+    shader.setLocalMatrix(android.graphics.Matrix().apply {
+        setScale(s, s)
+        postTranslate(size.width / 2 - img.width * s / 2, size.height / 2 + dy - img.height * s / 2)
+    })
+    return ShaderBrush(shader)
+}
+
 /** Sonido de la entrada. Sigue el volumen del sistema: en silencio o vibración no suena. */
 private class IntroSound {
     private var player: MediaPlayer? = null
@@ -312,21 +323,16 @@ private fun DrawScope.drawIntro(t: Float, m: IntroModel, sky: Sky, measurer: Tex
             val k = after - delay
             if (k <= 0f || k > 1f) continue
             val r = u * speed * easeOut(k)
-            val inner = max(0f, r - u * 0.075f * (1 - k) - 2f)
             val al = force * (1 - k).pow(1.4f)
-            val band = Path().apply {
-                fillType = PathFillType.EvenOdd
-                addOval(Rect(heart, r))
-                addOval(Rect(heart, inner))
-            }
-            clipPath(band) {
-                cover(sky.far, zoom * 1.14f, 0f, drift, al * 1.3f, sky.filter)
-                drawRect(
-                    Brush.radialGradient(
-                        clamp01(inner / r) to Gold.a(0f), clamp01((inner + (r - inner) * 0.75f) / r) to GoldLight.a(0.30f),
-                        1f to GoldWhite.a(0.75f), center = heart, radius = max(1f, r)
-                    ), alpha = clamp01(al)
+            val band = min(r, u * 0.075f * (1 - k) + 2f)
+            val mid = r - band / 2
+            if (mid > 1f) {
+                // un aro pintado con la nebulosa un poco más grande: parece que la onda la dobla
+                drawCircle(
+                    coverBrush(sky.far, zoom * 1.14f, drift), mid, heart, clamp01(al * 1.3f), Stroke(band), sky.filter
                 )
+                drawCircle(GoldLight.a(0.18f * al), mid, heart, style = Stroke(band))
+                drawCircle(GoldWhite.a(0.40f * al), r - band * 0.12f, heart, style = Stroke(band * 0.24f))
             }
             drawCircle(GoldWhite.a(0.85f * al), r, heart, style = Stroke(u * 0.004f))
         }
@@ -407,7 +413,7 @@ private fun DrawScope.drawTear(t: Float, after: Float, m: IntroModel, u: Float, 
 
     if (t < LAND) {
         val path = RoverMark.path(center, mh) { y -> wide * gap(y, t) }
-        for ((lw, a) in TearHalo) drawPath(path, Ember.a(a * (1 - 0.3f * con)), style = Stroke(u * lw))
+        for ((lw, a) in TearHalo) drawPath(path, Ember.a(a * (1 - 0.3f * con)), style = Stroke(u * lw, join = StrokeJoin.Bevel))
         drawPath(path, Brush.radialGradient(
             0f to GoldWhite, 0.28f to GoldLight, 0.62f to Gold, 1f to GoldDeep, center = core, radius = mh * 0.52f
         ))

@@ -1,5 +1,6 @@
 package com.junkfood.seal.ui.page.settings.appearance
 
+import com.junkfood.seal.ui.rover.RoverGlass
 import androidx.compose.material.icons.outlined.AutoAwesome
 import android.os.Build
 import androidx.compose.animation.core.animateDpAsState
@@ -205,6 +206,12 @@ fun AppearancePreferences(
                             PreferenceUtil.switchDynamicColor()
                         })
                 }
+                if (RoverGlass.supported) PreferenceSwitch(
+                    title = stringResource(id = R.string.rover_glass_title),
+                    description = stringResource(id = R.string.rover_glass_desc),
+                    icon = Icons.Outlined.AutoAwesome,
+                    isChecked = RoverGlass.enabled,
+                    onClick = { RoverGlass.enabled = !RoverGlass.enabled })
                 var introOn by remember {
                     mutableStateOf(com.junkfood.seal.ui.page.intro.roverIntroEnabled)
                 }

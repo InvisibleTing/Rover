@@ -2,7 +2,6 @@ package com.junkfood.seal.ui.component
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
-import com.junkfood.seal.ui.rover.RoverLine
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,7 +36,6 @@ fun SettingItem(title: String, description: String, icon: ImageVector?, onClick:
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 22.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 15.dp)) {
             if (icon != null) Icon(
@@ -55,6 +53,5 @@ fun SettingItem(title: String, description: String, icon: ImageVector?, onClick:
                 modifier = Modifier.padding(start = 10.dp).size(20.dp)
             )
         }
-        RoverLine()
     }
 }

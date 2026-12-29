@@ -1,5 +1,9 @@
 package com.junkfood.seal.ui.page
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.junkfood.seal.ui.rover.GlassSource
+import com.junkfood.seal.ui.rover.LocalDockSpace
+import com.junkfood.seal.ui.rover.glassSource
 import com.junkfood.seal.ui.page.player.PlayerRequest
 import com.junkfood.seal.ui.page.player.RoverPlayerPage
 import com.junkfood.seal.ui.page.vault.VaultPage
@@ -7,8 +11,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.PersonOutline
@@ -179,6 +181,7 @@ fun HomeEntry(
         }
     }
 
+    val page = remember { GlassSource() }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -190,7 +193,7 @@ fun HomeEntry(
             ) {
                 RoverDock(
                     tabs.map { (route, label, icon) -> DockTab(route, stringResource(label), icon) },
-                    currentRoute, navigateToTab
+                    currentRoute, page, navigateToTab
                 )
             }
         }
@@ -198,10 +201,10 @@ fun HomeEntry(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .glassSource(page) // la barra de cristal muestra lo que pasa por debajo
             .background(MaterialTheme.colorScheme.background)
-            .padding(scaffoldPadding)
-            .consumeWindowInsets(scaffoldPadding)
     ) {
+    CompositionLocalProvider(LocalDockSpace provides scaffoldPadding.calculateBottomPadding()) {
 
         NavHost(
             modifier = Modifier
@@ -315,6 +318,7 @@ fun HomeEntry(
             )
 
         }
+    }
 
         if (!introRunning) WelcomeDialog {
             navController.navigate(Route.SETTINGS)

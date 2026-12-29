@@ -3,8 +3,9 @@ package com.junkfood.seal.ui.page.queue
 import com.junkfood.seal.ui.rover.RiftProgress
 import com.junkfood.seal.ui.rover.RoverButton
 import com.junkfood.seal.ui.rover.RoverCutSmall
-import com.junkfood.seal.ui.rover.RoverHeader
-import com.junkfood.seal.ui.rover.RoverLine
+import com.junkfood.seal.ui.rover.RoverPanel
+import com.junkfood.seal.ui.rover.RoverSkyPage
+import com.junkfood.seal.ui.rover.glass
 import com.junkfood.seal.ui.rover.RoverSwitchRow
 import com.junkfood.seal.ui.rover.RoverTab
 import androidx.compose.animation.animateContentSize
@@ -40,7 +41,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import com.junkfood.seal.ui.rover.RoverSwitch as Switch
 import androidx.compose.material3.Text
@@ -99,15 +99,15 @@ fun RoverQueuePage(
     val parallel by RoverQueue.parallel.collectAsStateWithLifecycle()
     val autoRetry by RoverQueue.autoRetry.collectAsStateWithLifecycle()
 
-    Scaffold(topBar = { RoverHeader(stringResource(R.string.rover_queue_title), onBack) }) { padding ->
+    RoverSkyPage(stringResource(R.string.rover_queue_title), onBack) {
         LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
-                .padding(padding)
                 .fillMaxSize()
-                .padding(horizontal = 22.dp)
+                .padding(horizontal = 16.dp)
         ) {
             item(key = "opciones") {
-                RoverLine()
+              RoverPanel {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(52.dp)) {
                     Text(
                         stringResource(R.string.rover_queue_parallel),
@@ -119,7 +119,7 @@ fun RoverQueuePage(
                     stringResource(R.string.rover_queue_auto_retry), autoRetry, { RoverQueue.setAutoRetry(it) },
                     description = stringResource(R.string.rover_queue_auto_retry_desc)
                 )
-                RoverLine()
+              }
             }
             if (items.isNotEmpty()) item(key = "todas") {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
@@ -166,7 +166,7 @@ fun QueueSummary(
     val shown = items.forDisplay().let { list ->
         list.filterNot { it.isFinished }.ifEmpty { list.takeLast(1) }
     }.take(3)
-    Column(modifier = modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.rover_queue_title),
@@ -231,10 +231,11 @@ fun QueueCard(
     Column(
         Modifier
             .fillMaxWidth()
+            .glass()
             .animateContentSize()
             .then(if (item.path != null) Modifier.clickable { onOpenPlayer(item.path) } else Modifier)
     ) {
-        Column(Modifier.padding(vertical = 12.dp)) {
+        Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -317,7 +318,6 @@ fun QueueCard(
                 else -> Unit
             }
         }
-        RoverLine()
     }
 }
 

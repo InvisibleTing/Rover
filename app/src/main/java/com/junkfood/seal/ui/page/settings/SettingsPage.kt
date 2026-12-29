@@ -1,6 +1,12 @@
 package com.junkfood.seal.ui.page.settings
 
-import com.junkfood.seal.ui.rover.RoverHeader
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import com.junkfood.seal.ui.rover.RoverLine
+import com.junkfood.seal.ui.rover.RoverPanel
+import com.junkfood.seal.ui.rover.RoverSkyPage
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -29,7 +35,6 @@ import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material.icons.outlined.ViewComfy
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -99,10 +104,8 @@ fun SettingsPage(
         SHOW_SPONSOR_MSG.updateInt(showSponsorMessage + 1)
     }
 
-    Scaffold(topBar = { RoverHeader(stringResource(R.string.settings), onNavigateBack) }) {
-        LazyColumn(
-            modifier = Modifier.padding(it)
-        ) {
+    RoverSkyPage(stringResource(R.string.settings), onNavigateBack) {
+        LazyColumn(Modifier.fillMaxSize()) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
             ) {
                 item {
@@ -123,6 +126,7 @@ fun SettingsPage(
                 }
             }
             item {
+              RoverPanel(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 SettingItem(
                     title = stringResource(id = R.string.look_and_feel),
                     description = stringResource(
@@ -132,39 +136,7 @@ fun SettingsPage(
                 ) {
                     onNavigateTo(Route.APPEARANCE)
                 }
-            }
-            item {
-                SettingItem(
-                    title = stringResource(id = R.string.format),
-                    description = stringResource(id = R.string.format_settings_desc),
-                    icon = if (EXTRACT_AUDIO.getBoolean()) Icons.Outlined.AudioFile else Icons.Outlined.VideoFile
-                ) {
-                    onNavigateTo(Route.DOWNLOAD_FORMAT)
-                }
-            }
-            item {
-                SettingItem(
-                    title = stringResource(id = R.string.download_directory),
-                    description = stringResource(
-                        id = R.string.download_directory_desc
-                    ),
-                    icon = Icons.Outlined.Folder
-                ) {
-                    onNavigateTo(Route.DOWNLOAD_DIRECTORY)
-                }
-            }
-            item {
-                SettingItem(
-                    title = stringResource(id = R.string.general_settings),
-                    description = stringResource(
-                        id = R.string.general_settings_desc
-                    ),
-                    icon = Icons.Outlined.SettingsApplications
-                ) {
-                    onNavigateTo(Route.GENERAL_DOWNLOAD_PREFERENCES)
-                }
-            }
-            item {
+                RoverLine()
                 SettingItem(
                     title = stringResource(id = R.string.interface_and_interaction),
                     description = stringResource(
@@ -174,8 +146,38 @@ fun SettingsPage(
                 ) {
                     onNavigateTo(Route.INTERACTION)
                 }
+              }
             }
             item {
+              RoverPanel(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                SettingItem(
+                    title = stringResource(id = R.string.format),
+                    description = stringResource(id = R.string.format_settings_desc),
+                    icon = if (EXTRACT_AUDIO.getBoolean()) Icons.Outlined.AudioFile else Icons.Outlined.VideoFile
+                ) {
+                    onNavigateTo(Route.DOWNLOAD_FORMAT)
+                }
+                RoverLine()
+                SettingItem(
+                    title = stringResource(id = R.string.download_directory),
+                    description = stringResource(
+                        id = R.string.download_directory_desc
+                    ),
+                    icon = Icons.Outlined.Folder
+                ) {
+                    onNavigateTo(Route.DOWNLOAD_DIRECTORY)
+                }
+                RoverLine()
+                SettingItem(
+                    title = stringResource(id = R.string.general_settings),
+                    description = stringResource(
+                        id = R.string.general_settings_desc
+                    ),
+                    icon = Icons.Outlined.SettingsApplications
+                ) {
+                    onNavigateTo(Route.GENERAL_DOWNLOAD_PREFERENCES)
+                }
+                RoverLine()
                 SettingItem(
                     title = stringResource(id = R.string.network),
                     description = stringResource(id = R.string.network_settings_desc),
@@ -183,8 +185,10 @@ fun SettingsPage(
                 ) {
                     onNavigateTo(Route.NETWORK_PREFERENCES)
                 }
+              }
             }
             item {
+              RoverPanel(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 SettingItem(
                     title = stringResource(id = R.string.custom_command),
                     description = stringResource(id = R.string.custom_command_desc),
@@ -192,9 +196,7 @@ fun SettingsPage(
                 ) {
                     onNavigateTo(Route.TEMPLATE)
                 }
-            }
-            item {
-
+                RoverLine()
                 SettingItem(
                     title = stringResource(id = R.string.about), description = stringResource(
                         id = R.string.about_page
@@ -202,7 +204,9 @@ fun SettingsPage(
                 ) {
                     onNavigateTo(Route.ABOUT)
                 }
+              }
             }
+            item { Spacer(Modifier.navigationBarsPadding().height(20.dp)) }
         }
     }
 }

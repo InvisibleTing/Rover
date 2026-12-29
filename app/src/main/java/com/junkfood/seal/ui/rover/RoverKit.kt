@@ -1,5 +1,7 @@
 package com.junkfood.seal.ui.rover
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import android.os.Build
@@ -148,8 +150,9 @@ data class DockTab(val route: String, val label: String, val icon: ImageVector)
 
 /** Barra inferior: una sola línea cuya púa se corre a la pestaña activa. */
 @Composable
-fun RoverDock(tabs: List<DockTab>, current: String?, onSelect: (String) -> Unit) {
+fun RoverDock(tabs: List<DockTab>, current: String?, behind: GlassSource, onSelect: (String) -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current.isDarkTheme()
     var last by remember { mutableIntStateOf(0) }
     val index = tabs.indexOfFirst { it.route == current }.takeIf { it >= 0 } ?: last
     last = index
@@ -157,13 +160,20 @@ fun RoverDock(tabs: List<DockTab>, current: String?, onSelect: (String) -> Unit)
     Row(
         Modifier
             .fillMaxWidth()
+            .glassLayer(
+                behind, scheme.background.copy(alpha = if (RoverGlass.active) (if (dark) 0.52f else 0.58f) else 0.97f),
+                scheme.primary, dark, topOnly = true
+            ) {
+                Path().apply {
+                    spikeLine(0f, size.width, size.width * (at + 0.5f) / tabs.size, 0f, 1.dp.toPx())
+                    lineTo(size.width, size.height)
+                    lineTo(0f, size.height)
+                    close()
+                }
+            }
             .drawBehind {
                 val x = size.width * (at + 0.5f) / tabs.size
                 val p = Path().apply { spikeLine(0f, size.width, x, 0f, 1.dp.toPx()) }
-                drawPath(Path().apply {
-                    spikeLine(0f, size.width, x, 0f, 1.dp.toPx())
-                    lineTo(size.width, size.height); lineTo(0f, size.height); close()
-                }, scheme.background)
                 drawPath(p, scheme.primary, style = Stroke(1.6.dp.toPx()))
             }
             .navigationBarsPadding()
@@ -223,7 +233,7 @@ fun DrawScope.drawRift(center: Offset, height: Float, c: RiftColors, glow: Float
     val path = RoverMark.path(center, height, open)
     val r = height * 0.42f
     drawCircle(Brush.radialGradient(listOf(c.glow.copy(alpha = 0.26f * glow), Color.Transparent), heart, r), r, heart)
-    for ((w, a) in RiftHalo) drawPath(path, c.glow.copy(alpha = (a * glow).coerceIn(0f, 1f)), style = Stroke(height * w))
+    for ((w, a) in RiftHalo) drawPath(path, c.glow.copy(alpha = (a * glow).coerceIn(0f, 1f)), style = Stroke(height * w, join = StrokeJoin.Bevel))
     drawPath(path, Brush.radialGradient(
         0f to c.core, 0.28f to c.inner, 0.64f to c.body, 1f to c.tip, center = heart, radius = height * 0.52f
     ))
@@ -295,19 +305,23 @@ fun RoverSky(modifier: Modifier = Modifier, veil: Float = 0.55f, content: @Compo
     val dark = LocalDarkTheme.current.isDarkTheme()
     val bg = MaterialTheme.colorScheme.background
     Box(modifier.fillMaxSize().background(bg)) {
-        Image(
-            painterResource(if (dark) R.drawable.rover_nebula else R.drawable.rover_nebula_day), null,
-            contentScale = ContentScale.Crop, colorFilter = skyFilter(), modifier = Modifier.fillMaxSize()
-        )
-        Box(
-            Modifier.fillMaxSize().background(
+        val source = remember { GlassSource() }
+        Box(Modifier.fillMaxSize().glassSource(source).background(bg)) {
+            Image(
+                painterResource(if (dark) R.drawable.rover_nebula else R.drawable.rover_nebula_day), null,
+                contentScale = ContentScale.Crop, colorFilter = skyFilter(), modifier = Modifier.fillMaxSize()
+            )
+            Box(Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     0f to bg.copy(alpha = 0.60f), 0.16f to bg.copy(alpha = 0f),
-                    (veil - 0.08f) to bg.copy(alpha = 0f), (veil + 0.16f).coerceAtMost(1f) to bg.copy(alpha = 0.90f), 1f to bg
+                    (veil - 0.08f) to bg.copy(alpha = 0f), (veil + 0.16f).coerceAtMost(1f) to bg.copy(alpha = 0.90f), 1f to bg.copy(alpha = 0.94f)
                 )
-            )
+            ))
+        }
+        CompositionLocalProvider(
+            LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+            LocalGlassSource provides source, content = content
         )
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground, content = content)
     }
 }
 
@@ -442,7 +456,7 @@ fun RoverSwitchRow(
     text: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier,
     description: String? = null, enabled: Boolean = true, strong: Boolean = false,
 ) {
-    RoverLine()
+    if (!strong) RoverLine()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -485,5 +499,22 @@ fun RoverHeader(title: String, onBack: (() -> Unit)? = null, actions: @Composabl
             modifier = Modifier.weight(1f).padding(start = if (onBack == null) 0.dp else 4.dp)
         )
         actions()
+    }
+}
+
+/** Panel de cristal: agrupa controles sobre el cielo. */
+@Composable
+fun RoverPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().glass().padding(horizontal = 16.dp), content = content)
+}
+
+/** Pantalla con el cielo de fondo, título y contenido en paneles. */
+@Composable
+fun RoverSkyPage(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}, content: @Composable () -> Unit) {
+    RoverSky(veil = 0.62f) {
+        Column(Modifier.fillMaxSize()) {
+            RoverHeader(title, onBack, actions)
+            Box(Modifier.weight(1f)) { content() }
+        }
     }
 }
