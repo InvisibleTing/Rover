@@ -17,6 +17,12 @@ adb install -r -g "$(ls app/build/outputs/apk/debug/*x86_64*.apk | head -1)"
 adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow
 adb logcat -c
 adb shell am start -n $A -a android.intent.action.MAIN >/dev/null
+if [ "$1" = paleta ]; then
+  sleep 45; t Cerrar 0 3; t Ajustes 0 4; t Tema 0 4; adb shell input swipe 600 992 120 992 250; sleep 3; adb shell input tap 129 992; sleep 4; shot 40-tema; back 2; back 2; shot 41-portada
+  adb shell settings put global animator_duration_scale 10; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null
+  for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26; do shot 42-entrada-$i; sleep 1; done; sleep 8; t Cerrar 0 3; shot 43-portada
+  adb logcat -d | grep -E "FATAL EXCEPTION" -A22 | head -30; echo "== FIN"; exit 0
+fi
 if [ "$1" = aguante ]; then
   sleep 40; t Cerrar 0 3
   for n in 1 2 3 4 5 6 7 8 9 10; do

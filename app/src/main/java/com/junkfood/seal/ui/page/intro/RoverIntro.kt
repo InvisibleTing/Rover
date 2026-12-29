@@ -8,7 +8,6 @@ import com.junkfood.seal.util.PreferenceUtil.updateInt
 import com.junkfood.seal.util.PreferenceUtil.getInt
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.StrokeJoin
 import android.app.Activity
 import android.media.AudioAttributes
 import android.media.AudioManager
@@ -30,7 +29,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -56,9 +54,9 @@ import com.junkfood.seal.ui.common.LocalDarkTheme
 import com.junkfood.seal.ui.rover.RiftColors
 import com.junkfood.seal.ui.rover.RiftSpot
 import com.junkfood.seal.ui.rover.RoverMark
+import com.junkfood.seal.ui.rover.drawHalo
 import com.junkfood.seal.ui.rover.drawRift
 import com.junkfood.seal.ui.rover.riftColors
-import com.junkfood.seal.ui.rover.skyFilter
 import com.junkfood.seal.ui.theme.RoverSans
 import com.junkfood.seal.ui.theme.RoverSerif
 import com.junkfood.seal.util.PreferenceUtil.getBoolean
@@ -122,11 +120,13 @@ object IntroGuard {
     internal fun begin() {
         UNFINISHED.updateInt(UNFINISHED.getInt(0) + 1)
         covers = true
+        RiftSpot.flying = true
     }
 
     internal fun end() {
         UNFINISHED.updateInt(0)
         covers = false
+        RiftSpot.flying = false
     }
 }
 
@@ -206,7 +206,7 @@ private class IntroModel {
     }
 }
 
-private class Sky(val far: ImageBitmap, val near: ImageBitmap, val filter: ColorFilter?)
+private class Sky(val far: ImageBitmap, val near: ImageBitmap)
 
 private fun DrawScope.sparkle(x: Float, y: Float, r: Float, col: Color, a: Float) {
     if (a <= 0.01f || r <= 0f) return
@@ -222,11 +222,11 @@ private fun DrawScope.sparkle(x: Float, y: Float, r: Float, col: Color, a: Float
 }
 
 /** Dibuja la imagen cubriendo la pantalla, ampliada [zoom] veces y centrada. Con decimales: así no tiembla. */
-private fun DrawScope.cover(img: ImageBitmap, zoom: Float, dx: Float, dy: Float, alpha: Float, filter: ColorFilter?) {
+private fun DrawScope.cover(img: ImageBitmap, zoom: Float, dx: Float, dy: Float, alpha: Float) {
     val s = max(size.width / img.width, size.height / img.height) * zoom
     translate(size.width / 2 + dx, size.height / 2 + dy) {
         scale(s, s, Offset.Zero) {
-            drawImage(img, Offset(-img.width / 2f, -img.height / 2f), alpha = clamp01(alpha), colorFilter = filter)
+            drawImage(img, Offset(-img.width / 2f, -img.height / 2f), alpha = clamp01(alpha))
         }
     }
 }
@@ -276,9 +276,11 @@ fun RoverIntro(onFinished: () -> Unit) {
     val measurer = rememberTextMeasurer()
     val tagline = stringResource(R.string.rover_intro_tagline)
     val sky = Sky(
-        ImageBitmap.imageResource(R.drawable.rover_nebula), ImageBitmap.imageResource(R.drawable.rover_mist), skyFilter()
+        ImageBitmap.imageResource(R.drawable.rover_nebula), ImageBitmap.imageResource(R.drawable.rover_mist)
     )
-    val colors = riftColors()
+    // La entrada va siempre en el oro de Rover; al aterrizar, la marca toma la paleta elegida
+    val palette = riftColors()
+    val gold = RiftColors(GoldWhite, GoldLight, Gold, GoldDeep, Ember, GoldWhite, palette.halo)
 
     DisposableEffect(Unit) {
         IntroGuard.begin()
@@ -324,8 +326,8 @@ fun RoverIntro(onFinished: () -> Unit) {
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = 1f - easeInOut(seg(time.value, LAND, TOTAL - 0.05f)) }
-        ) { drawIntro(time.value, model, sky, measurer, tagline) }
-        Canvas(Modifier.fillMaxSize()) { drawLanding(time.value, colors) }
+        ) { drawIntro(time.value, model, sky, gold.halo, measurer, tagline) }
+        Canvas(Modifier.fillMaxSize()) { drawLanding(time.value, gold, palette) }
     }
 }
 
@@ -334,10 +336,11 @@ private val DrawScope.unit get() = min(size.width, size.height * 0.6f)
 private val DrawScope.mark get() = unit * 0.86f
 private val DrawScope.markCenter get() = Offset(size.width / 2, size.height * 0.44f - unit * 0.10f)
 
-private fun DrawScope.drawLanding(t: Float, colors: RiftColors) {
+private fun DrawScope.drawLanding(t: Float, gold: RiftColors, palette: RiftColors) {
     if (t < LAND) return
     val spot = RiftSpot.center
     val k = easeInOut(seg(t, LAND, TOTAL - 0.08f))
+    val colors = gold.towards(palette, k)
     if (spot == null || RiftSpot.height <= 0f) {
         return drawRift(markCenter, mark, colors, 1f) { 1f - k }
     }
@@ -354,7 +357,7 @@ private fun gap(y: Float, t: Float): Float {
 }
 
 @OptIn(ExperimentalTextApi::class)
-private fun DrawScope.drawIntro(t: Float, m: IntroModel, sky: Sky, measurer: TextMeasurer, tagline: String) {
+private fun DrawScope.drawIntro(t: Float, m: IntroModel, sky: Sky, glow: ImageBitmap, measurer: TextMeasurer, tagline: String) {
     val w = size.width
     val h = size.height
     val u = unit
@@ -373,10 +376,10 @@ private fun DrawScope.drawIntro(t: Float, m: IntroModel, sky: Sky, measurer: Tex
         val seen = easeOut(seg(t, 0f, 0.7f))
         val zoom = 1.10f + 0.035f * t - 0.05f * suck + 0.16f * punch
         val drift = -t * u * 0.006f
-        cover(sky.far, zoom, 0f, drift, seen, sky.filter)
+        cover(sky.far, zoom, 0f, drift, seen)
         cover(
             sky.near, 1.22f + 0.075f * t - 0.10f * suck + 0.34f * punch,
-            sin(t * 0.5f) * u * 0.02f, -t * u * 0.020f, seen * 0.75f, sky.filter
+            sin(t * 0.5f) * u * 0.02f, -t * u * 0.020f, seen * 0.75f
         )
         if (suck > 0f) drawRect(Color.Black.a(0.55f * suck), Offset(-u * 0.1f, -u * 0.1f), Size(w + u * 0.2f, h + u * 0.2f))
 
@@ -391,7 +394,7 @@ private fun DrawScope.drawIntro(t: Float, m: IntroModel, sky: Sky, measurer: Tex
             if (mid > 1f) {
                 // un aro pintado con la nebulosa un poco más grande: parece que la onda la dobla
                 drawCircle(
-                    coverBrush(sky.far, zoom * 1.14f, drift), mid, heart, clamp01(al * 1.3f), Stroke(band), sky.filter
+                    coverBrush(sky.far, zoom * 1.14f, drift), mid, heart, clamp01(al * 1.3f), Stroke(band)
                 )
                 drawCircle(GoldLight.a(0.18f * al), mid, heart, style = Stroke(band))
                 drawCircle(GoldWhite.a(0.40f * al), r - band * 0.12f, heart, style = Stroke(band * 0.24f))
@@ -439,16 +442,17 @@ private fun DrawScope.drawIntro(t: Float, m: IntroModel, sky: Sky, measurer: Tex
             val at = Offset(cx, markCenter.y + mark * 0.5f + u * 0.21f)
             drawCircle(Brush.radialGradient(listOf(Night.a(0.62f * shade), Night.a(0f)), at, u * 0.62f), u * 0.62f, at)
         }
-        if (open) drawTear(t, after, m, u, cx, big, heart)
+        if (open) drawTear(t, after, m, glow, u, cx, big, heart)
     }
     drawName(t, u, cx, measurer, tagline)
 }
 
 private val Waves = listOf(Triple(0f, 1.9f, 1f), Triple(0.13f, 1.5f, 0.75f))
-private val TearHalo = listOf(0.050f to 0.07f, 0.028f to 0.12f, 0.013f to 0.22f)
 
 /** La grieta: se abre a pantalla completa y luego se condensa en la marca. */
-private fun DrawScope.drawTear(t: Float, after: Float, m: IntroModel, u: Float, cx: Float, big: Float, heart: Offset) {
+private fun DrawScope.drawTear(
+    t: Float, after: Float, m: IntroModel, glow: ImageBitmap, u: Float, cx: Float, big: Float, heart: Offset,
+) {
     val w = size.width
     val h = size.height
     val con = easeInOut(seg(t, 2.15f, 2.95f))
@@ -481,7 +485,7 @@ private fun DrawScope.drawTear(t: Float, after: Float, m: IntroModel, u: Float, 
 
     if (t < LAND) {
         val path = RoverMark.path(center, mh) { y -> wide * gap(y, t) }
-        for ((lw, a) in TearHalo) drawPath(path, Ember.a(a * (1 - 0.3f * con)), style = Stroke(u * lw, join = StrokeJoin.Bevel))
+        drawHalo(glow, center, mh, wide * gap(0f, t), Ember, (0.85f - 0.23f * con) * clamp01(after * 5))
         drawPath(path, Brush.radialGradient(
             0f to GoldWhite, 0.28f to GoldLight, 0.62f to Gold, 1f to GoldDeep, center = core, radius = mh * 0.52f
         ))

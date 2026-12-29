@@ -1,7 +1,10 @@
 package com.junkfood.seal.ui.rover
 
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import android.os.Build
@@ -209,24 +212,36 @@ fun RoverDock(tabs: List<DockTab>, current: String?, behind: GlassSource, onSele
 
 /** Dónde está la grieta de la portada, para que la entrada termine justo ahí. */
 object RiftSpot {
+    /** Mientras la marca de la entrada viene volando, la de la portada no se dibuja (se verían dos). */
+    var flying by mutableStateOf(false)
+
     var center: Offset? = null
     var height: Float = 0f
 }
 
-class RiftColors(val core: Color, val inner: Color, val body: Color, val tip: Color, val glow: Color, val edge: Color)
+class RiftColors(
+    val core: Color, val inner: Color, val body: Color, val tip: Color, val glow: Color, val edge: Color, val halo: ImageBitmap,
+) {
+    /** Mezcla con otros colores: la marca de la entrada pasa del oro a la paleta elegida. */
+    fun towards(o: RiftColors, k: Float) = RiftColors(
+        lerp(core, o.core, k), lerp(inner, o.inner, k), lerp(body, o.body, k), lerp(tip, o.tip, k),
+        lerp(glow, o.glow, k), lerp(edge, o.edge, k), halo
+    )
+}
 
 @Composable
 fun riftColors(): RiftColors {
     val p = MaterialTheme.colorScheme.primary
+    val halo = ImageBitmap.imageResource(R.drawable.rover_glow)
     return if (LocalDarkTheme.current.isDarkTheme()) RiftColors(
         core = lerp(p, Color.White, 0.88f), inner = lerp(p, Color.White, 0.60f), body = p,
-        tip = lerp(p, Color.Black, 0.34f), glow = p, edge = lerp(p, Color.White, 0.85f)
+        tip = lerp(p, Color.Black, 0.34f), glow = p, edge = lerp(p, Color.White, 0.85f), halo = halo
     ) else {
         // De día: oro encendido con el canto oscuro, para que resalte sobre el pergamino
         val warm = lerp(p, Color(0xFFFFC65C), 0.82f)
         RiftColors(
             core = lerp(warm, Color.White, 0.62f), inner = lerp(warm, Color.White, 0.18f), body = lerp(p, warm, 0.62f),
-            tip = p, glow = warm, edge = lerp(p, Color.Black, 0.10f)
+            tip = p, glow = warm, edge = lerp(p, Color.Black, 0.10f), halo = halo
         )
     }
 }
@@ -237,14 +252,26 @@ fun DrawScope.drawRift(center: Offset, height: Float, c: RiftColors, glow: Float
     val path = RoverMark.path(center, height, open)
     val r = height * 0.42f
     drawCircle(Brush.radialGradient(listOf(c.glow.copy(alpha = 0.26f * glow), Color.Transparent), heart, r), r, heart)
-    for ((w, a) in RiftHalo) drawPath(path, c.glow.copy(alpha = (a * glow).coerceIn(0f, 1f)), style = Stroke(height * w, join = StrokeJoin.Bevel))
+    drawHalo(c.halo, center, height, open(RoverMark.HEART), c.glow, 0.62f * glow)
     drawPath(path, Brush.radialGradient(
         0f to c.core, 0.28f to c.inner, 0.64f to c.body, 1f to c.tip, center = heart, radius = height * 0.52f
     ))
     drawPath(path, c.edge, style = Stroke(1.2.dp.toPx()))
 }
 
-private val RiftHalo = listOf(0.050f to 0.05f, 0.028f to 0.08f, 0.013f to 0.15f)
+/** Resplandor suave alrededor de la marca: una imagen ya difuminada, sin escalones y barata de dibujar. */
+fun DrawScope.drawHalo(halo: ImageBitmap, center: Offset, height: Float, wide: Float, color: Color, alpha: Float) {
+    if (wide <= 0.01f || alpha <= 0.01f) return
+    val sy = height * 1.3f / halo.height
+    translate(center.x, center.y) {
+        scale(sy * wide, sy, Offset.Zero) {
+            drawImage(
+                halo, Offset(-halo.width / 2f, -halo.height / 2f), alpha = alpha.coerceIn(0f, 1f),
+                colorFilter = ColorFilter.tint(color)
+            )
+        }
+    }
+}
 
 /**
  * El botón principal de Rover. Quieta mientras no hay nada; cuando hay un enlace [ready] se abre más y late.
@@ -276,6 +303,7 @@ fun RiftButton(ready: Boolean, busy: Boolean, label: String, onClick: () -> Unit
                 RiftSpot.height = h
             }
     ) {
+        if (RiftSpot.flying) return@Canvas
         val t = tear.value
         drawRift(Offset(size.width / 2, size.height / 2), size.height * RIFT_FILL, colors, 1f + 0.7f * beat) { y ->
             val q = if (t >= 1f) 1f else ((t - kotlin.math.abs(y) * 0.9f) / 0.55f).coerceIn(0f, 1f)
