@@ -1,5 +1,6 @@
 package com.junkfood.seal.ui.page.settings
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
