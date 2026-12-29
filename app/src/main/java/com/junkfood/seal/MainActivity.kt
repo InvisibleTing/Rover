@@ -1,5 +1,6 @@
 package com.junkfood.seal
 
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import android.content.Intent
@@ -59,7 +60,7 @@ class MainActivity : AppCompatActivity() {
             val cookiesViewModel: CookiesViewModel = viewModel()
             var showIntro by androidx.compose.runtime.saveable.rememberSaveable {
                 androidx.compose.runtime.mutableStateOf(
-                    launchedFromIcon && com.junkfood.seal.ui.page.intro.roverIntroEnabled
+                    launchedFromIcon && com.junkfood.seal.ui.page.intro.IntroGuard.allow()
                 )
             }
 
@@ -73,12 +74,18 @@ class MainActivity : AppCompatActivity() {
                     isDynamicColorEnabled = LocalDynamicColorSwitch.current,
                 ) {
                     androidx.compose.foundation.layout.Box {
-                        HomeEntry(
-                            downloadViewModel = downloadViewModel,
-                            cookiesViewModel = cookiesViewModel,
-                            isUrlShared = isUrlSharingTriggered,
-                            introRunning = showIntro
-                        )
+                        androidx.compose.foundation.layout.Box(
+                            androidx.compose.ui.Modifier.drawWithContent {
+                                if (!com.junkfood.seal.ui.page.intro.IntroGuard.covers) drawContent()
+                            }
+                        ) {
+                            HomeEntry(
+                                downloadViewModel = downloadViewModel,
+                                cookiesViewModel = cookiesViewModel,
+                                isUrlShared = isUrlSharingTriggered,
+                                introRunning = showIntro
+                            )
+                        }
                         if (showIntro) {
                             com.junkfood.seal.ui.page.intro.RoverIntro(onFinished = { showIntro = false })
                         }

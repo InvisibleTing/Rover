@@ -1,5 +1,11 @@
 package com.junkfood.seal.ui.page.intro
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import com.junkfood.seal.ui.rover.RoverGlass
+import com.junkfood.seal.util.PreferenceUtil.updateInt
+import com.junkfood.seal.util.PreferenceUtil.getInt
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeJoin
@@ -92,6 +98,37 @@ var roverIntroSoundEnabled: Boolean
     set(value) {
         ROVER_INTRO_SOUND.updateBoolean(value)
     }
+
+/**
+ * Seguro de la entrada: si la app se cierra sola dos veces seguidas a mitad de la animación, la entrada y el cristal se
+ * apagan para que Rover siempre pueda abrirse. Se pueden volver a encender en Ajustes → Tema.
+ */
+object IntroGuard {
+    private const val UNFINISHED = "rover_intro_unfinished"
+
+    /** Verdadero mientras la entrada tapa la portada: así la portada no se dibuja debajo sin que nadie la vea. */
+    var covers by mutableStateOf(false)
+        internal set
+
+    fun allow(): Boolean {
+        if (UNFINISHED.getInt(0) >= 2) {
+            UNFINISHED.updateInt(0)
+            roverIntroEnabled = false
+            RoverGlass.enabled = false
+        }
+        return roverIntroEnabled
+    }
+
+    internal fun begin() {
+        UNFINISHED.updateInt(UNFINISHED.getInt(0) + 1)
+        covers = true
+    }
+
+    internal fun end() {
+        UNFINISHED.updateInt(0)
+        covers = false
+    }
+}
 
 private const val TOTAL = 4.9f
 private const val BOOM = 1.25f
@@ -243,7 +280,13 @@ fun RoverIntro(onFinished: () -> Unit) {
     )
     val colors = riftColors()
 
-    DisposableEffect(Unit) { onDispose { sound.release() } }
+    DisposableEffect(Unit) {
+        IntroGuard.begin()
+        onDispose {
+            sound.release()
+            IntroGuard.end()
+        }
+    }
     // El cielo es oscuro aun en modo día: los íconos del sistema van claros mientras dura
     val view = LocalView.current
     val dark = LocalDarkTheme.current.isDarkTheme()
@@ -262,7 +305,9 @@ fun RoverIntro(onFinished: () -> Unit) {
             withContext(Dispatchers.IO) { sound.prepare(context) }
             sound.start()
         }
-        time.animateTo(TOTAL, tween((TOTAL * 1000).toInt(), easing = LinearEasing))
+        time.animateTo(LAND, tween((LAND * 1000).toInt(), easing = LinearEasing))
+        IntroGuard.covers = false // la portada aparece detrás
+        time.animateTo(TOTAL, tween(((TOTAL - LAND) * 1000).toInt(), easing = LinearEasing))
         onFinished()
     }
 
