@@ -314,7 +314,7 @@ fun RoverSky(modifier: Modifier = Modifier, veil: Float = 0.55f, content: @Compo
             Box(Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     0f to bg.copy(alpha = 0.60f), 0.16f to bg.copy(alpha = 0f),
-                    (veil - 0.08f) to bg.copy(alpha = 0f), (veil + 0.16f).coerceAtMost(1f) to bg.copy(alpha = 0.90f), 1f to bg.copy(alpha = 0.94f)
+                    (veil - 0.08f) to bg.copy(alpha = 0f), (veil + 0.16f).coerceAtMost(0.98f) to bg.copy(alpha = if (dark) 0.42f else 0.55f), 1f to bg.copy(alpha = if (dark) 0.50f else 0.62f)
                 )
             ))
         }

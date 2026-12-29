@@ -125,7 +125,7 @@ fun Modifier.glass(cut: Dp = 16.dp): Modifier {
             .background(scheme.surfaceContainer.copy(alpha = if (dark) 0.78f else 0.80f))
             .border(1.dp, scheme.outlineVariant, shape)
     }
-    val fill = if (dark) scheme.background.copy(alpha = 0.40f) else Color.White.copy(alpha = 0.46f)
+    val fill = if (dark) scheme.background.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.46f)
     return glassLayer(source, fill, scheme.primary, dark, topOnly = false, cut = cut) { cutPath(size.width, size.height, cut.toPx()) }
 }
 

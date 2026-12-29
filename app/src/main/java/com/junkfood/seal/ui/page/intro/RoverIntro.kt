@@ -371,6 +371,12 @@ private fun DrawScope.drawIntro(t: Float, m: IntroModel, sky: Sky, measurer: Tex
                 lineTo(cx, heart.y + l); lineTo(cx - u * 0.004f, heart.y); close()
             }, GoldWhite.a(0.9f * point))
         }
+        // sombra bajo el nombre, detrás de la marca
+        val shade = seg(t, 2.95f, 3.65f)
+        if (shade > 0f) {
+            val at = Offset(cx, markCenter.y + mark * 0.5f + u * 0.21f)
+            drawCircle(Brush.radialGradient(listOf(Night.a(0.62f * shade), Night.a(0f)), at, u * 0.62f), u * 0.62f, at)
+        }
         if (open) drawTear(t, after, m, u, cx, big, heart)
     }
     drawName(t, u, cx, measurer, tagline)
@@ -480,10 +486,6 @@ private fun DrawScope.drawName(t: Float, u: Float, cx: Float, measurer: TextMeas
     if (name <= 0f) return
     val fs = u * 0.17f
     val base = markCenter.y + mark * 0.5f + u * 0.23f
-    val veil = Offset(cx, base - fs * 0.2f)
-    drawCircle(
-        Brush.radialGradient(listOf(Night.a(0.62f * name), Night.a(0f)), veil, u * 0.62f), u * 0.62f, veil
-    )
     val lay = measurer.measure(
         "ROVER", TextStyle(fontFamily = RoverSerif, fontWeight = FontWeight.Bold, fontSize = fs.toSp(), letterSpacing = 0.12.em)
     )

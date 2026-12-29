@@ -199,4 +199,5 @@
     <string name="rover_guide_3">What you download lands in Library, sorted by site.</string>
     <string name="rover_guide_4">For private or age-restricted videos, sign in under Accounts.</string>
     <string name="rover_guide_5">To keep downloads from stopping, lift battery saving for Rover in Settings.</string>
+    <string name="rover_prefer">Give priority to</string>
 </resources>

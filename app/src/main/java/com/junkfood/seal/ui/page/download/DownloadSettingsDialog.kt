@@ -230,7 +230,7 @@ fun DownloadSettingDialog(
                         { showVideoQualityDialog = true }, adjustable
                     )
                     RoverOption(
-                        stringResource(R.string.format), PreferenceStrings.getVideoFormatLabel(videoFormatPreference),
+                        stringResource(R.string.rover_prefer), PreferenceStrings.getVideoFormatLabel(videoFormatPreference),
                         { showVideoFormatDialog = true }, adjustable
                     )
                 }
