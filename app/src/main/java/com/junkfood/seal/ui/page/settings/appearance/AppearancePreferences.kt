@@ -92,7 +92,7 @@ private val ColorList =
     com.junkfood.seal.ui.theme.RoverPaletteSeeds.map { Color(0xFF000000.toInt() or it) }
 
 private val DrawableList = listOf(
-    R.drawable.sample, R.drawable.sample1, R.drawable.sample2, R.drawable.sample3
+    R.drawable.rover_nebula
 )
 
 

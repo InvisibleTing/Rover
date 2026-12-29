@@ -17,6 +17,18 @@ adb install -r -g "$(ls app/build/outputs/apk/debug/*x86_64*.apk | head -1)"
 adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow
 adb logcat -c
 adb shell am start -n $A -a android.intent.action.MAIN >/dev/null
+if [ "$1" = aguante ]; then
+  sleep 40; t Cerrar 0 3
+  for n in 1 2 3 4 5 6 7 8 9 10; do
+    [ $n = 6 ] && { t "Modo día" 0 3; }
+    e=1; [ $((n % 3)) = 0 ] && e=8; adb shell settings put global animator_duration_scale $e
+    adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; sleep $((14 + e * 6)); shot 30-vuelta-$n; adb shell input keyevent BACK; sleep 1; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; sleep 3
+  done
+  t Cerrar 0 2; adb shell settings put global animator_duration_scale 1
+  for n in 1 2 3; do adb shell monkey -p $P --throttle 150 --pct-syskeys 0 --pct-appswitch 0 --pct-rotation 0 --pct-flip 0 --pct-majornav 5 -s $n 700 2>&1 | grep -E "injected|CRASH|crash|NOT RESP" | head; done
+  adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky|percentile" | head -8
+  adb logcat -d | grep -E "FATAL EXCEPTION|ANR in|RoverGlass" -A22 | grep -E "AndroidRuntime|ANR in|RoverGlass" | head -40; echo "== FIN"; exit 0
+fi
 if [ "$1" = interfaz ]; then
   sleep 45; shot 02-inicio; t Cerrar 0 3; adb shell settings put global animator_duration_scale 0; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; sleep 12; t Cerrar 0 3; shot 03-explorar; compartir "$S/lento1.mp4" 6; shot 04-hoja; t "Más opciones" 0 3; shot 05-hoja-mas; t Descargar -1 9; t Descargar -1 6; shot 06-explorar-cola
   adb shell uiautomator dump /sdcard/v.xml >/dev/null; T=$(adb shell cat /sdcard/v.xml | grep -o 'Ver todas ([0-9]*)' | head -1); t "$T" 0 4; shot 07-descargas; back

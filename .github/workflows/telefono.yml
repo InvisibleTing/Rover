@@ -4,7 +4,7 @@ name: Probar en un teléfono virtual
 on:
   workflow_dispatch:
     inputs:
-      tramo: { description: "completo, intro, interfaz o tiktok", default: "completo" }
+      tramo: { description: "completo, intro, interfaz, aguante o tiktok", default: "completo" }
 
 jobs:
   probar:

@@ -3,6 +3,7 @@ package com.junkfood.seal.ui.page.intro
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeJoin
+import android.app.Activity
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -42,7 +44,9 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.em
+import androidx.core.view.WindowCompat
 import com.junkfood.seal.R
+import com.junkfood.seal.ui.common.LocalDarkTheme
 import com.junkfood.seal.ui.rover.RiftColors
 import com.junkfood.seal.ui.rover.RiftSpot
 import com.junkfood.seal.ui.rover.RoverMark
@@ -240,6 +244,19 @@ fun RoverIntro(onFinished: () -> Unit) {
     val colors = riftColors()
 
     DisposableEffect(Unit) { onDispose { sound.release() } }
+    // El cielo es oscuro aun en modo día: los íconos del sistema van claros mientras dura
+    val view = LocalView.current
+    val dark = LocalDarkTheme.current.isDarkTheme()
+    DisposableEffect(dark) {
+        val bars = (view.context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
+        fun light(icons: Boolean) {
+            bars?.isAppearanceLightStatusBars = !icons
+            bars?.isAppearanceLightNavigationBars = !icons
+        }
+        light(true)
+        view.post { light(true) }
+        onDispose { light(dark) }
+    }
     LaunchedEffect(Unit) {
         if (roverIntroSoundEnabled) {
             withContext(Dispatchers.IO) { sound.prepare(context) }

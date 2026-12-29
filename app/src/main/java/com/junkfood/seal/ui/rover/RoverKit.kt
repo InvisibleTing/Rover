@@ -221,10 +221,14 @@ fun riftColors(): RiftColors {
     return if (LocalDarkTheme.current.isDarkTheme()) RiftColors(
         core = lerp(p, Color.White, 0.88f), inner = lerp(p, Color.White, 0.60f), body = p,
         tip = lerp(p, Color.Black, 0.34f), glow = p, edge = lerp(p, Color.White, 0.85f)
-    ) else RiftColors(
-        core = lerp(p, Color.White, 0.45f), inner = lerp(p, Color.White, 0.18f), body = p,
-        tip = lerp(p, Color.Black, 0.30f), glow = p, edge = lerp(p, Color.Black, 0.25f)
-    )
+    ) else {
+        // De día: oro encendido con el canto oscuro, para que resalte sobre el pergamino
+        val warm = lerp(p, Color(0xFFFFC65C), 0.82f)
+        RiftColors(
+            core = lerp(warm, Color.White, 0.62f), inner = lerp(warm, Color.White, 0.18f), body = lerp(p, warm, 0.62f),
+            tip = p, glow = warm, edge = lerp(p, Color.Black, 0.10f)
+        )
+    }
 }
 
 fun DrawScope.drawRift(center: Offset, height: Float, c: RiftColors, glow: Float = 1f, open: (Float) -> Float = { 1f }) {

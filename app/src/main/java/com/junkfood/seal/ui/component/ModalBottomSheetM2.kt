@@ -46,6 +46,13 @@ fun SealModalBottomSheetM2(
                         Spacer(modifier = Modifier.height(24.dp))
                     }
                 }
+                // La barra flotante queda por encima de esta hoja: se le deja su lugar
+                Spacer(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(sheetColor)
+                        .height(com.junkfood.seal.ui.rover.LocalDockSpace.current)
+                )
                 NavigationBarSpacer(
                     modifier = Modifier
                         .background(MaterialTheme.colorScheme.surfaceContainerLow)
