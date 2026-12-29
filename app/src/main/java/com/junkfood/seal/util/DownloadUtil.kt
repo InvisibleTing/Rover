@@ -65,7 +65,11 @@ object DownloadUtil {
     private const val TAG = "DownloadUtil"
 
 
-    const val BASENAME = "%(title).200B"
+    /**
+     * Android admite 255 bytes por nombre y yt-dlp agrega hasta 50 mientras baja («.fhls-audio-…part-Frag12.part»),
+     * más el identificador. En japonés o chino cada letra ocupa 3 bytes, así que 200 no alcanzaba.
+     */
+    const val BASENAME = "%(title).130B"
 
     const val EXTENSION = ".%(ext)s"
 
@@ -80,7 +84,7 @@ object DownloadUtil {
     private const val OUTPUT_TEMPLATE_CLIPS = "$BASENAME [$CLIP_TIMESTAMP]$EXTENSION"
 
     private const val OUTPUT_TEMPLATE_CHAPTERS =
-        "chapter:$BASENAME/%(section_number)d - %(section_title).200B$EXTENSION"
+        "chapter:$BASENAME/%(section_number)d - %(section_title).130B$EXTENSION"
 
     private const val OUTPUT_TEMPLATE_SPLIT = "$BASENAME/$OUTPUT_TEMPLATE_DEFAULT"
 
@@ -269,7 +273,7 @@ object DownloadUtil {
         val userAgentString: String = USER_AGENT_STRING.run {
             if (USER_AGENT.getBoolean()) getString() else ""
         },
-        val outputTemplate: String = OUTPUT_TEMPLATE.getString(),
+        val outputTemplate: String = OUTPUT_TEMPLATE.getString().replace(".200B", ".130B"),
         val useDownloadArchive: Boolean = DOWNLOAD_ARCHIVE.getBoolean(),
         val embedMetadata: Boolean = EMBED_METADATA.getBoolean(),
         val restrictFilenames: Boolean = RESTRICT_FILENAMES.getBoolean(),
