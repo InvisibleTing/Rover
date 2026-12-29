@@ -13,7 +13,7 @@ Rover es una app Android, gratuita y de código abierto, para descargar video y 
 - Elige calidad, formato (MP4, MKV, WebM), solo audio (MP3, M4A, Opus), subtítulos, recortes y capítulos.
 - Descargas en segundo plano con aria2c, cola de descargas, historial y comandos personalizados de yt-dlp.
 - Cookies (para contenido que pide iniciar sesión), proxy y actualización de yt-dlp desde la app.
-- Diseño **Quetzal**: títulos serif, noche violeta, 15 paletas (Rover, Quetzal, Cósmico, Rubí, Bosque…), modo dinámico en Android 12+.
+- Interfaz propia alrededor de la grieta (tócala para descargar), cristal líquido en Android 13+, 15 paletas (Rover, Quetzal, Cósmico, Rubí, Bosque…), modo dinámico en Android 12+.
 - Español primero; también incluye las traducciones de Seal.
 - **Actualizaciones automáticas** desde los releases de este repositorio.
 
@@ -32,3 +32,5 @@ Rover es un fork de [Seal](https://github.com/JunkFood02/Seal) de JunkFood02, qu
 Se distribuye bajo **GPL-3.0**, igual que Seal (ver [LICENSE](LICENSE)).
 
 Usa Rover solo para contenido que tengas derecho a descargar y respeta los términos de cada sitio.
+
+Tipografía: [Instrument Sans](third_party/InstrumentSans-OFL.txt) (SIL OFL 1.1). El cristal líquido se inspira en [Backdrop](https://github.com/Kyant0/backdrop) de Kyant0.
