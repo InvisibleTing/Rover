@@ -1,20 +1,38 @@
 package com.junkfood.seal.ui.page.download
 
-import androidx.compose.material3.FilterChip
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.em
+import com.junkfood.seal.ui.common.LocalDarkTheme
+import com.junkfood.seal.ui.rover.RiftButton
+import com.junkfood.seal.ui.rover.RoverLine
+import com.junkfood.seal.ui.rover.RoverSky
+import com.junkfood.seal.ui.rover.RoverTab
+import com.junkfood.seal.ui.rover.RoverToggle
+import com.junkfood.seal.ui.theme.RoverSerif
+import com.junkfood.seal.util.DarkThemePreference
+
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Lock
 import com.junkfood.seal.util.RoverPrefs
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -46,25 +64,17 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -76,15 +86,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -97,7 +104,6 @@ import com.junkfood.seal.R
 import com.junkfood.seal.ui.common.HapticFeedback.slightHapticFeedback
 import com.junkfood.seal.ui.common.LocalWindowWidthState
 import com.junkfood.seal.ui.component.ClearButton
-import com.junkfood.seal.ui.component.NavigationBarSpacer
 import com.junkfood.seal.util.CELLULAR_DOWNLOAD
 import com.junkfood.seal.util.CONFIGURE
 import com.junkfood.seal.util.NOTIFICATION
@@ -105,7 +111,6 @@ import com.junkfood.seal.util.PreferenceUtil
 import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.PreferenceUtil.updateBoolean
 import com.junkfood.seal.util.ToastUtil
-import com.junkfood.seal.util.matchUrlFromClipboard
 
 
 @OptIn(
@@ -258,43 +263,52 @@ fun DownloadPage(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        DownloadPageImpl(downloaderState = downloaderState,
+        DownloadPageImpl(
+            downloaderState = downloaderState,
             viewState = viewState,
             errorState = errorState,
-            downloadCallback = downloadCallback,
-            navigateToSettings = navigateToSettings,
-            navigateToDownloads = navigateToDownloads,
-            onNavigateToTaskList = onNavigateToTaskList,
             processCount = processCount,
-            pasteCallback = {
-                matchUrlFromClipboard(
-                    string = clipboardManager.getText().toString(),
-                    isMatchingMultiLink = true
-                )
-                    .let { downloadViewModel.updateUrl(it) }
-            },
-            cancelCallback = {
-                Downloader.cancelFetch()
-            },
-            onNavigateToQueue = onNavigateToQueue,
-            onOpenPlayer = onOpenPlayer,
-            onUrlChanged = { url -> downloadViewModel.updateUrl(url) },
-            onNavigateToAccounts = onNavigateToAccounts,
             clipboardUrl = clipboardUrl,
-            onUseClipboardUrl = {
-                downloadViewModel.updateUrl(clipboardUrl)
-                dismissedClipboardUrl = clipboardUrl
-                clipboardUrl = ""
+            // La grieta: baja lo escrito, lo recién copiado o lo que haya en el portapapeles
+            onRift = {
+                if (viewState.url.isNotBlank()) downloadCallback()
+                else {
+                    val found = clipboardUrl.ifEmpty {
+                        matchAllUrls(runCatching { clipboardManager.getText()?.text }.getOrNull().orEmpty())
+                            .take(100).joinToString("\n")
+                    }
+                    if (found.isEmpty()) ToastUtil.makeToast(R.string.rover_rift_empty)
+                    else {
+                        downloadViewModel.updateUrl(found)
+                        dismissedClipboardUrl = found
+                        clipboardUrl = ""
+                        downloadCallback()
+                    }
+                }
+            },
+            onCancel = { Downloader.cancelFetch() },
+            onUrlChanged = { url ->
+                // Al escribir otro enlace, el copiado deja de tener prioridad
+                if (clipboardUrl.isNotEmpty()) {
+                    dismissedClipboardUrl = clipboardUrl
+                    clipboardUrl = ""
+                }
+                downloadViewModel.updateUrl(url)
+            },
+            onRetry = {
+                downloadViewModel.updateUrl(errorState.url)
                 downloadCallback()
             },
-            onDismissClipboardUrl = {
-                dismissedClipboardUrl = clipboardUrl
-                clipboardUrl = ""
-            }) {}
-
+            navigateToSettings = navigateToSettings,
+            onNavigateToTaskList = onNavigateToTaskList,
+            onNavigateToQueue = onNavigateToQueue,
+            onOpenPlayer = onOpenPlayer,
+            onNavigateToAccounts = onNavigateToAccounts,
+        )
 
         DownloadSettingDialog(useDialog = useDialog,
             showDialog = showDownloadDialog,
+            url = viewState.url,
             onNavigateToCookieGeneratorPage = onNavigateToCookieGeneratorPage,
             onDownloadConfirm = { checkPermissionOrDownload() },
             onDismissRequest = {
@@ -305,367 +319,220 @@ fun DownloadPage(
 
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DownloadPageImpl(
     downloaderState: Downloader.State,
     viewState: DownloadViewModel.ViewState,
     errorState: Downloader.ErrorState,
     processCount: Int = 0,
-    downloadCallback: () -> Unit = {},
+    clipboardUrl: String = "",
+    onRift: () -> Unit = {},
+    onCancel: () -> Unit = {},
+    onUrlChanged: (String) -> Unit = {},
+    onRetry: () -> Unit = {},
     navigateToSettings: () -> Unit = {},
-    navigateToDownloads: () -> Unit = {},
     onNavigateToTaskList: () -> Unit = {},
-    pasteCallback: () -> Unit = {},
-    cancelCallback: () -> Unit = {},
     onNavigateToQueue: () -> Unit = {},
     onOpenPlayer: (String) -> Unit = {},
-    onUrlChanged: (String) -> Unit = {},
     onNavigateToAccounts: () -> Unit = {},
-    clipboardUrl: String = "",
-    onUseClipboardUrl: () -> Unit = {},
-    onDismissClipboardUrl: () -> Unit = {},
-    content: @Composable () -> Unit
 ) {
     val view = LocalView.current
-    val clipboardManager = LocalClipboardManager.current
+    val scheme = MaterialTheme.colorScheme
     var audioOnly by remember { mutableStateOf(EXTRACT_AUDIO.getBoolean()) }
     var skipDownloaded by remember { mutableStateOf(RoverPrefs.skipDownloaded) }
     var toVault by remember { mutableStateOf(RoverPrefs.vaultMode) }
 
     val queue by RoverQueue.items.collectAsStateWithLifecycle()
-    val pending = queue.count { it.isPending }
-    Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
-        TopAppBar(title = {}, modifier = Modifier.padding(horizontal = 8.dp), actions = {
-            if (processCount > 0) {
-                BadgedBox(badge = { Badge { Text("$processCount") } }) {
-                    IconButton(onClick = {
+    val fetching = downloaderState is Downloader.State.FetchingInfo
+    val target = viewState.url.ifBlank { clipboardUrl }
+
+    RoverSky(veil = if (queue.isEmpty()) 0.56f else 0.44f) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // La grieta ocupa lo que deja libre el resto; con descargas en curso cede sitio
+            val room = maxHeight * if (queue.isEmpty()) 0.45f else 0.34f
+            val riftHeight by animateDpAsState(room.coerceIn(190.dp, 520.dp), label = "alto de la grieta")
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 22.dp, end = 6.dp, top = 6.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.app_name).uppercase(),
+                        style = TextStyle(fontFamily = RoverSerif, fontSize = 21.sp, letterSpacing = 0.12.em),
+                        color = scheme.primary,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (processCount > 0) IconButton(onClick = {
                         view.slightHapticFeedback()
                         onNavigateToTaskList()
                     }) {
+                        BadgedBox(badge = { Badge { Text("$processCount") } }) {
+                            Icon(Icons.Outlined.Terminal, stringResource(R.string.running_tasks))
+                        }
+                    }
+                    val isDark = LocalDarkTheme.current.isDarkTheme()
+                    IconButton(onClick = {
+                        view.slightHapticFeedback()
+                        PreferenceUtil.modifyDarkThemePreference(
+                            if (isDark) DarkThemePreference.OFF else DarkThemePreference.ON
+                        )
+                    }) {
                         Icon(
-                            imageVector = Icons.Outlined.Terminal,
-                            contentDescription = stringResource(id = R.string.running_tasks)
+                            if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                            stringResource(if (isDark) R.string.rover_theme_day else R.string.rover_theme_night)
                         )
                     }
-                }
-            }
-            if (queue.isNotEmpty()) IconButton(onClick = {
-                view.slightHapticFeedback()
-                onNavigateToQueue()
-            }) {
-                BadgedBox(badge = { if (pending > 0) Badge { Text("$pending") } }) {
-                    Icon(Icons.Outlined.FileDownload, stringResource(R.string.rover_queue_title))
-                }
-            }
-            // Rover: día / noche
-            val isDark = com.junkfood.seal.ui.common.LocalDarkTheme.current.isDarkTheme()
-            IconButton(onClick = {
-                view.slightHapticFeedback()
-                com.junkfood.seal.util.PreferenceUtil.modifyDarkThemePreference(
-                    if (isDark) com.junkfood.seal.util.DarkThemePreference.OFF
-                    else com.junkfood.seal.util.DarkThemePreference.ON
-                )
-            }) {
-                Icon(
-                    imageVector = if (isDark) androidx.compose.material.icons.Icons.Outlined.LightMode
-                    else androidx.compose.material.icons.Icons.Outlined.DarkMode,
-                    contentDescription = stringResource(
-                        if (isDark) R.string.rover_theme_day else R.string.rover_theme_night
-                    )
-                )
-            }
-            IconButton(onClick = {
-                view.slightHapticFeedback()
-                navigateToSettings()
-            }) {
-                Icon(
-                    imageVector = Icons.Outlined.Settings,
-                    contentDescription = stringResource(id = R.string.settings)
-                )
-            }
-        })
-    }, floatingActionButton = {
-        ExtendedFloatingActionButton(
-            onClick = downloadCallback,
-            icon = { Icon(Icons.Outlined.FileDownload, contentDescription = null) },
-            text = { Text(stringResource(R.string.rover_download)) },
-            modifier = Modifier.imePadding()
-        )
-    }) {
-        Column(
-            modifier = Modifier
-                .padding(it)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-        ) {
-            // Encabezado Quetzal: nombre en serif, mayúsculas con tracking
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.app_name).uppercase(),
-                    style = MaterialTheme.typography.displaySmall.copy(letterSpacing = 3.sp),
-                    color = MaterialTheme.colorScheme.primary
-                )
-                AnimatedVisibility(visible = downloaderState is Downloader.State.FetchingInfo) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .padding(start = 14.dp)
-                                .size(18.dp),
-                            strokeWidth = 3.dp
-                        )
-                        TextButton(onClick = cancelCallback) {
-                            Text(stringResource(R.string.cancel))
-                        }
-                    }
-                }
-            }
-            Text(
-                text = stringResource(R.string.rover_tagline),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp, bottom = 16.dp)
-            )
-
-            AnimatedVisibility(visible = clipboardUrl.isNotEmpty() && clipboardUrl != viewState.url) {
-                ClipboardSuggestion(
-                    url = clipboardUrl,
-                    onUse = onUseClipboardUrl,
-                    onDismiss = onDismissClipboardUrl
-                )
-            }
-
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        InputUrl(
-                            url = viewState.url,
-                            error = errorState != Downloader.ErrorState.None,
-                            onDone = downloadCallback,
-                        ) { url -> onUrlChanged(url) }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        ) {
-                            FilledTonalButton(onClick = {
-                                view.slightHapticFeedback()
-                                pasteCallback()
-                            }) {
-                                Icon(
-                                    Icons.Outlined.ContentPaste,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.rover_paste))
-                            }
-                            Spacer(Modifier.weight(1f))
-                            SingleChoiceSegmentedButtonRow {
-                                SegmentedButton(
-                                    selected = !audioOnly,
-                                    onClick = {
-                                        audioOnly = false
-                                        EXTRACT_AUDIO.updateBoolean(false)
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                                ) { Text(stringResource(R.string.rover_mode_video)) }
-                                SegmentedButton(
-                                    selected = audioOnly,
-                                    onClick = {
-                                        audioOnly = true
-                                        EXTRACT_AUDIO.updateBoolean(true)
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-                                ) { Text(stringResource(R.string.rover_mode_audio)) }
-                            }
-                        }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(bottom = 12.dp)
-                        ) {
-                            FilterChip(
-                                selected = skipDownloaded,
-                                onClick = {
-                                    skipDownloaded = !skipDownloaded
-                                    RoverPrefs.skipDownloaded = skipDownloaded
-                                },
-                                label = { Text(stringResource(R.string.rover_skip_downloaded)) },
-                                leadingIcon = {
-                                    Icon(Icons.Outlined.DoneAll, null, Modifier.size(18.dp))
-                                }
-                            )
-                            FilterChip(
-                                selected = toVault,
-                                onClick = {
-                                    toVault = !toVault
-                                    RoverPrefs.vaultMode = toVault
-                                },
-                                label = { Text(stringResource(R.string.rover_to_vault)) },
-                                leadingIcon = {
-                                    Icon(Icons.Outlined.Lock, null, Modifier.size(18.dp))
-                                }
-                            )
-                        }
-                    }
+                    IconButton(onClick = {
+                        view.slightHapticFeedback()
+                        navigateToSettings()
+                    }) { Icon(Icons.Outlined.Tune, stringResource(R.string.settings)) }
                 }
 
-            AnimatedVisibility(visible = errorState != Downloader.ErrorState.None) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+                RiftButton(
+                    ready = target.isNotBlank(), busy = fetching,
+                    label = stringResource(R.string.rover_download),
+                    onClick = {
+                        view.slightHapticFeedback()
+                        if (!fetching) onRift()
+                    },
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        val kind = remember(errorState) { RoverErrors.classify(errorState.report, errorState.url) }
-                        Text(
-                            stringResource(kind.title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        ErrorHelp(
-                            kind = kind, url = errorState.url, report = errorState.report,
-                            onRetry = {
-                                onUrlChanged(errorState.url)
-                                downloadCallback()
-                            },
-                            onNavigateToAccounts = onNavigateToAccounts
-                        )
+                        .align(Alignment.CenterHorizontally)
+                        .fillMaxWidth(0.72f)
+                        .height(riftHeight)
+                )
+
+                RiftStatus(target, copied = viewState.url.isBlank(), fetching = fetching, onCancel = onCancel)
+
+                Column(Modifier.padding(horizontal = 22.dp)) {
+                    UrlLine(viewState.url, errorState != Downloader.ErrorState.None, onDone = onRift, onChange = onUrlChanged)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                    ) {
+                        Row(Modifier.offset(x = (-10).dp)) {
+                            RoverTab(stringResource(R.string.rover_mode_video), !audioOnly, {
+                                audioOnly = false
+                                EXTRACT_AUDIO.updateBoolean(false)
+                            })
+                            RoverTab(stringResource(R.string.rover_mode_audio), audioOnly, {
+                                audioOnly = true
+                                EXTRACT_AUDIO.updateBoolean(true)
+                            })
+                        }
+                        Row(Modifier.offset(x = 8.dp)) {
+                            RoverToggle(stringResource(R.string.rover_no_repeats), Icons.Outlined.DoneAll, skipDownloaded, {
+                                skipDownloaded = it
+                                RoverPrefs.skipDownloaded = it
+                            })
+                            RoverToggle(stringResource(R.string.rover_vault), Icons.Outlined.Lock, toVault, {
+                                toVault = it
+                                RoverPrefs.vaultMode = it
+                            })
+                        }
                     }
-                }
-            }
 
-            QueueSummary(
-                onOpenQueue = onNavigateToQueue,
-                onOpenPlayer = onOpenPlayer,
-                onNavigateToAccounts = onNavigateToAccounts,
-                modifier = Modifier.padding(top = 20.dp)
-            )
-
-            com.junkfood.seal.bubble.BubbleToggleCard(modifier = Modifier.padding(top = 20.dp))
-            Text(
-                text = stringResource(R.string.rover_works_with),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 28.dp, bottom = 8.dp)
-            )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(RoverSites.known) { site ->
-                    SuggestionChip(
-                        onClick = {},
-                        label = { Text(site.name) },
-                        icon = {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(site.color)
+                    AnimatedVisibility(visible = errorState != Downloader.ErrorState.None) {
+                        Column(Modifier.padding(top = 16.dp)) {
+                            val kind = remember(errorState) { RoverErrors.classify(errorState.report, errorState.url) }
+                            RoverLine()
+                            Text(
+                                stringResource(kind.title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = scheme.error,
+                                modifier = Modifier.padding(top = 14.dp)
+                            )
+                            ErrorHelp(
+                                kind = kind, url = errorState.url, report = errorState.report,
+                                onRetry = onRetry, onNavigateToAccounts = onNavigateToAccounts
                             )
                         }
+                    }
+
+                    QueueSummary(
+                        onOpenQueue = onNavigateToQueue,
+                        onOpenPlayer = onOpenPlayer,
+                        onNavigateToAccounts = onNavigateToAccounts,
+                        modifier = Modifier.padding(top = 14.dp)
                     )
-                }
-                item {
-                    SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.rover_more_sites)) })
+                    com.junkfood.seal.bubble.BubbleToggleCard(modifier = Modifier.padding(top = 18.dp))
+                    Spacer(Modifier.height(36.dp))
                 }
             }
-            Text(
-                text = stringResource(R.string.rover_no_watermark_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 12.dp)
-            )
-            content()
-            NavigationBarSpacer()
-            Spacer(modifier = Modifier.height(120.dp))
         }
     }
 }
 
+/** Qué pasará al tocar la grieta. */
 @Composable
-private fun ClipboardSuggestion(url: String, onUse: () -> Unit, onDismiss: () -> Unit) {
-    val count = url.lines().size
-    val site = if (count == 1) RoverSites.siteOf(url) else null
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
+private fun RiftStatus(target: String, copied: Boolean, fetching: Boolean, onCancel: () -> Unit) {
+    val count = if (target.isBlank()) 0 else target.lines().count { it.isNotBlank() }
+    val title = when {
+        fetching -> stringResource(R.string.rover_queue_fetching)
+        count > 1 -> stringResource(R.string.rover_rift_many, count)
+        count == 1 -> stringResource(R.string.rover_rift_ready, RoverSites.displayName(target) ?: target)
+        else -> stringResource(R.string.rover_rift_title)
+    }
+    val hint = when {
+        count == 0 -> stringResource(R.string.rover_rift_hint)
+        copied -> stringResource(R.string.rover_rift_copied)
+        else -> stringResource(R.string.rover_rift_tap)
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp)
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp), textAlign = TextAlign.Center, maxLines = 2)
+        if (fetching) TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+        else Text(
+            hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 3.dp)
+        )
+    }
+}
+
+/** El enlace, sobre una sola línea. */
+@Composable
+private fun UrlLine(url: String, error: Boolean, onDone: () -> Unit, onChange: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val line by animateFloatAsState(if (focused) 1f else 0f, label = "línea")
+    val color = if (error) scheme.error else scheme.primary
+    BasicTextField(
+        value = url,
+        onValueChange = onChange,
+        maxLines = 3,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+        cursorBrush = SolidColor(scheme.primary),
+        interactionSource = source,
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, keyboardType = KeyboardType.Uri),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 12.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(site?.color ?: MaterialTheme.colorScheme.primary)
-                )
-                Text(
-                    text = if (count == 1) stringResource(R.string.rover_clipboard_found)
-                    else stringResource(R.string.rover_clipboard_found_many, count),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(start = 10.dp)
-                )
-            }
-            Text(
-                text = if (count == 1) RoverSites.displayName(url) ?: url
-                else url.lines().mapNotNull { RoverSites.displayName(it) }.distinct().joinToString(),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-            if (count == 1) Text(
-                text = url,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Row(modifier = Modifier.align(Alignment.End).padding(top = 8.dp)) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.rover_dismiss)) }
-                Spacer(Modifier.width(8.dp))
-                FilledTonalButton(onClick = onUse) {
-                    Icon(Icons.Outlined.FileDownload, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (count == 1) stringResource(R.string.rover_download)
-                        else stringResource(R.string.rover_download_many, count)
+            .drawBehind {
+                val y = size.height
+                drawLine(color.copy(alpha = 0.55f), Offset(0f, y), Offset(size.width, y), 1.2.dp.toPx())
+                drawLine(color, Offset(0f, y), Offset(size.width * line, y), 2.4.dp.toPx())
+            },
+        decorationBox = { field ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 52.dp)) {
+                Box(Modifier.weight(1f)) {
+                    if (url.isEmpty()) Text(
+                        stringResource(R.string.rover_type_link),
+                        style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant
                     )
+                    field()
                 }
+                if (url.isNotEmpty()) ClearButton { onChange("") }
             }
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
-@Composable
-fun InputUrl(
-    url: String,
-    error: Boolean,
-    onDone: () -> Unit,
-    onValueChange: (String) -> Unit
-) {
-    val softwareKeyboardController = LocalSoftwareKeyboardController.current
-    OutlinedTextField(
-        value = url,
-        isError = error,
-        onValueChange = onValueChange,
-        label = { Text(stringResource(R.string.video_url)) },
-        modifier = Modifier
-            .padding(0f.dp, 16f.dp)
-            .fillMaxWidth(),
-        textStyle = MaterialTheme.typography.bodyLarge,
-        maxLines = 3,
-        trailingIcon = {
-            if (url.isNotEmpty()) ClearButton { onValueChange("") }
-//            else PasteUrlButton { onPaste() }
-        }, keyboardActions = KeyboardActions(onDone = { onDone() }),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
     )
 }

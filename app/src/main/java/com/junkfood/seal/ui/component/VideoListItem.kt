@@ -1,5 +1,6 @@
 package com.junkfood.seal.ui.component
 
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -204,21 +205,24 @@ fun RoverMediaImage(
     thumbnailUrl: String,
     videoPath: String,
     isAudio: Boolean = false,
+    /** Proporción fija (ancho / alto); sin ella, 16:9 o cuadrada en los audios. */
+    aspect: Float? = null,
+    shape: Shape = MaterialTheme.shapes.extraSmall,
 ) {
     var failed by remember(thumbnailUrl) { mutableStateOf(thumbnailUrl.isBlank()) }
     val local by produceState<android.graphics.Bitmap?>(null, videoPath, failed) {
         if (failed) value = withContext(Dispatchers.IO) { RoverThumbs.frame(videoPath) }
     }
     val shaped = modifier
-        .aspectRatio(if (!isAudio) 16f / 9f else 1f, matchHeightConstraintsFirst = true)
-        .clip(MaterialTheme.shapes.extraSmall)
+        .aspectRatio(aspect ?: if (!isAudio) 16f / 9f else 1f, matchHeightConstraintsFirst = aspect == null)
+        .clip(shape)
     val bmp = local
     if (bmp != null) {
         Image(
             bitmap = bmp.asImageBitmap(),
             contentDescription = null,
             modifier = shaped.background(Color.Black),
-            contentScale = if (bmp.height > bmp.width) ContentScale.Fit else ContentScale.Crop,
+            contentScale = if (aspect == null && bmp.height > bmp.width) ContentScale.Fit else ContentScale.Crop,
         )
     } else if (failed) {
         Box(shaped.background(MaterialTheme.colorScheme.surfaceVariant))

@@ -16,30 +16,39 @@ import androidx.compose.ui.unit.sp
 /** Serif incluida en la app (DejaVu Serif Condensed Bold): algunas capas de fabricante reemplazan FontFamily.Serif. */
 val RoverSerif = FontFamily(Font(com.junkfood.seal.R.font.rover_serif_bold, FontWeight.Bold))
 
+/** Instrument Sans (OFL): todo el texto de la interfaz. La serif queda solo para el nombre ROVER. */
+val RoverSans = FontFamily(
+    Font(com.junkfood.seal.R.font.rover_sans, FontWeight.Normal),
+    Font(com.junkfood.seal.R.font.rover_sans_bold, FontWeight.Bold)
+)
+
 val Typography =
     Typography().run {
         copy(
-            bodyLarge = bodyLarge.applyLinebreak().applyTextDirection(),
-            bodyMedium = bodyMedium.applyLinebreak().applyTextDirection(),
-            bodySmall = bodySmall.applyLinebreak().applyTextDirection(),
-            titleLarge = titleLarge.serif().applyTextDirection(),
-            titleMedium = titleMedium.applyTextDirection(),
-            titleSmall = titleSmall.applyTextDirection(),
-            headlineSmall = headlineSmall.serif().applyTextDirection(),
-            headlineMedium = headlineMedium.serif().applyTextDirection(),
-            headlineLarge = headlineLarge.serif().applyTextDirection(),
-            displaySmall = displaySmall.serif().applyTextDirection(),
-            displayMedium = displayMedium.serif().applyTextDirection(),
-            displayLarge = displayLarge.serif().applyTextDirection(),
-            labelLarge = labelLarge.applyTextDirection(),
-            labelMedium = labelMedium.applyTextDirection(),
-            labelSmall = labelSmall.applyTextDirection(),
+            bodyLarge = bodyLarge.sans().applyLinebreak().applyTextDirection(),
+            bodyMedium = bodyMedium.sans().applyLinebreak().applyTextDirection(),
+            bodySmall = bodySmall.sans().applyLinebreak().applyTextDirection(),
+            titleLarge = titleLarge.strong().applyTextDirection(),
+            titleMedium = titleMedium.strong().applyTextDirection(),
+            titleSmall = titleSmall.strong().applyTextDirection(),
+            headlineSmall = headlineSmall.strong().applyTextDirection(),
+            headlineMedium = headlineMedium.strong().applyTextDirection(),
+            headlineLarge = headlineLarge.strong().applyTextDirection(),
+            displaySmall = displaySmall.strong().applyTextDirection(),
+            displayMedium = displayMedium.strong().applyTextDirection(),
+            displayLarge = displayLarge.strong().applyTextDirection(),
+            labelLarge = labelLarge.sans().applyTextDirection(),
+            labelMedium = labelMedium.sans().applyTextDirection(),
+            labelSmall = labelSmall.sans().applyTextDirection(),
         )
     }
 
-/** Quetzal: serif para la voz (títulos), sans para los datos. */
-private fun TextStyle.serif(): TextStyle =
-    this.copy(fontFamily = RoverSerif, fontWeight = FontWeight.Bold)
+private fun TextStyle.sans(): TextStyle = this.copy(fontFamily = RoverSans, letterSpacing = 0.sp)
+
+private fun TextStyle.strong(): TextStyle = this.copy(
+    fontFamily = RoverSans, fontWeight = FontWeight.Bold,
+    letterSpacing = if (fontSize.value >= 22f) (-0.4).sp else 0.sp
+)
 
 private fun TextStyle.applyLinebreak(): TextStyle = this.copy(lineBreak = LineBreak.Paragraph)
 private fun TextStyle.applyTextDirection(): TextStyle =
@@ -47,8 +56,8 @@ private fun TextStyle.applyTextDirection(): TextStyle =
 
 
 val preferenceTitle = TextStyle(
-    fontFamily = FontFamily.Default,
+    fontFamily = RoverSans,
     fontWeight = FontWeight.Normal,
-    fontSize = 20.sp, lineHeight = 24.sp,
+    fontSize = 17.sp, lineHeight = 22.sp,
     lineBreak = LineBreak.Paragraph,
 )

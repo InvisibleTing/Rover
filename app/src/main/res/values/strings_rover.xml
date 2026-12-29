@@ -96,7 +96,7 @@
     <string name="rover_library_all">All</string>
     <string name="rover_theme_day">Day mode</string>
     <string name="rover_theme_night">Night mode</string>
-    <string name="rover_intro_tagline">DOWNLOAD WHAT YOU SEE</string>
+    <string name="rover_intro_tagline">Save what you watch</string>
     <string name="rover_intro_sound_title">Intro sound</string>
     <string name="rover_intro_sound_desc">Breaking glass as the crack opens. Stays quiet when the phone is on silent or vibrate.</string>
     <string name="rover_queue_title">Downloads</string>
@@ -158,4 +158,38 @@
     <string name="rover_err_outdated_desc">Rover did not understand the page. Updating yt-dlp in Settings → General usually fixes it.</string>
     <string name="rover_err_unknown">Could not download</string>
     <string name="rover_err_unknown_desc">Retry. If it fails again, copy the report to find out what happened.</string>
+    <string name="rover_rift_title">Touch the rift</string>
+    <string name="rover_rift_hint">Brings the video from the link you copied</string>
+    <string name="rover_rift_ready">%1$s ready to download</string>
+    <string name="rover_rift_many">%1$d links ready to download</string>
+    <string name="rover_rift_copied">You copied it. Touch the rift to download</string>
+    <string name="rover_rift_tap">Touch the rift to download</string>
+    <string name="rover_rift_empty">Copy a video link first</string>
+    <string name="rover_type_link">Or type a link</string>
+    <string name="rover_no_repeats">No repeats</string>
+    <string name="rover_connect">Connect</string>
+    <string name="rover_sheet_title">How should I save it?</string>
+    <string name="rover_kind_video">Picture and sound</string>
+    <string name="rover_kind_audio">Sound only</string>
+    <string name="rover_quality">Quality</string>
+    <string name="rover_convert_audio">Convert to</string>
+    <string name="rover_pick_format">Pick the format from a list</string>
+    <string name="rover_use_command">Use a yt-dlp command</string>
+    <string name="rover_more_options">More options</string>
+    <string name="rover_less_options">Fewer options</string>
+    <string name="rover_videos">Videos</string>
+    <string name="rover_audios">Audio</string>
+    <string name="rover_latest">Your latest download</string>
+    <string name="rover_cell_detail">%1$s, %2$s</string>
+    <string name="rover_library_empty">Your downloads will live here</string>
+    <string name="rover_library_empty_hint">Copy a video link and touch the rift in Explore.</string>
+    <string name="rover_library_none">Nothing matches this filter</string>
+    <plurals name="rover_count_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <plurals name="rover_count_audios">
+        <item quantity="one">%d audio file</item>
+        <item quantity="other">%d audio files</item>
+    </plurals>
 </resources>

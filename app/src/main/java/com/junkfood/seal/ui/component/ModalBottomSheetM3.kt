@@ -40,14 +40,25 @@ fun SealModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
+        shape = androidx.compose.ui.graphics.RectangleShape,
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 0.dp,
+        dragHandle = { com.junkfood.seal.ui.rover.RiftEdge(MaterialTheme.colorScheme.surfaceContainerLow) },
     ) {
-        Column(modifier = Modifier.padding(paddingValues = horizontalPadding)) {
-            content()
-            Spacer(modifier = Modifier.height(28.dp))
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(top = 10.dp)
+                .padding(paddingValues = horizontalPadding)
+        ) {
+            Column(Modifier.weight(1f, fill = false), content = content)
+            Spacer(modifier = Modifier.height(24.dp))
         }
         NavigationBarSpacer(
             modifier = Modifier
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .fillMaxWidth()
         )
     }

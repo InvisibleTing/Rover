@@ -1,76 +1,52 @@
 package com.junkfood.seal.ui.page.download
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Surface
+import androidx.compose.ui.unit.sp
+import com.junkfood.seal.ui.rover.RoverButton
+import com.junkfood.seal.ui.rover.RoverCut
+import com.junkfood.seal.ui.rover.RoverLine
+import com.junkfood.seal.ui.rover.RoverOption
+import com.junkfood.seal.ui.rover.RoverSwitchRow
 import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ModalBottomSheetValue
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AudioFile
-import androidx.compose.material.icons.outlined.Cancel
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.DoneAll
-import androidx.compose.material.icons.outlined.DownloadDone
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.HighQuality
-import androidx.compose.material.icons.outlined.NewLabel
-import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.junkfood.seal.R
 import com.junkfood.seal.ui.common.booleanState
 import com.junkfood.seal.ui.common.intState
-import com.junkfood.seal.ui.common.motion.materialSharedAxisYIn
-import com.junkfood.seal.ui.component.ButtonChip
 import com.junkfood.seal.ui.component.DismissButton
-import com.junkfood.seal.ui.component.DrawerSheetSubtitle
-import com.junkfood.seal.ui.component.FilledButtonWithIcon
-import com.junkfood.seal.ui.component.OutlinedButtonWithIcon
 import com.junkfood.seal.ui.component.SealModalBottomSheet
 import com.junkfood.seal.ui.component.SealModalBottomSheetM2
-import com.junkfood.seal.ui.component.SegmentedButtonValues
-import com.junkfood.seal.ui.component.SingleChoiceChip
-import com.junkfood.seal.ui.component.SingleChoiceSegmentedButton
-import com.junkfood.seal.ui.component.VideoFilterChip
 import com.junkfood.seal.ui.page.command.TemplatePickerDialog
 import com.junkfood.seal.ui.page.settings.command.CommandTemplateDialog
 import com.junkfood.seal.ui.page.settings.format.AudioConversionQuickSettingsDialog
@@ -127,6 +103,7 @@ fun DownloadSettingDialog(
     useDialog: Boolean = false,
     showDialog: Boolean = false,
     isQuickDownload: Boolean = false,
+    url: String = "",
     onNavigateToCookieGeneratorPage: (String) -> Unit = {},
     onDownloadConfirm: () -> Unit,
     onDismissRequest: () -> Unit,
@@ -220,290 +197,136 @@ fun DownloadSettingDialog(
         onDownloadConfirm()
     }
 
+    var showMore by rememberSaveable { mutableStateOf(false) }
+    val isCommand = type == DownloadType.Command
+
     val sheetContent: @Composable () -> Unit = {
-        Column {
-            Text(
-                text = stringResource(R.string.settings_before_download_text),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-//                    .clickable { }
-            )
-            DrawerSheetSubtitle(text = stringResource(id = R.string.download_type))
-            Row(
-                modifier = Modifier
-//                    .horizontalScroll(rememberScrollState())
-
-            ) {
-
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SingleChoiceSegmentedButton(
-                        text = stringResource(id = R.string.audio),
-                        selected = type == DownloadType.Audio,
-                        position = SegmentedButtonValues.START
-                    ) {
-                        type = DownloadType.Audio
-                        updatePreferences()
-                    }
-                    SingleChoiceSegmentedButton(
-                        text = stringResource(id = R.string.video),
-                        selected = type == DownloadType.Video
-                    ) {
-                        type = DownloadType.Video
-                        updatePreferences()
-                    }
-                    SingleChoiceSegmentedButton(
-                        text = stringResource(id = R.string.commands),
-                        selected = type == DownloadType.Command,
-                        position = SegmentedButtonValues.END
-                    ) {
-                        type = DownloadType.Command
-                        updatePreferences()
-                    }
+        Column(Modifier.animateContentSize()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 18.dp)) {
+                KindTile(
+                    stringResource(R.string.rover_mode_video), stringResource(R.string.rover_kind_video),
+                    type == DownloadType.Video, Modifier.weight(1f)
+                ) {
+                    type = DownloadType.Video
+                    updatePreferences()
+                }
+                KindTile(
+                    stringResource(R.string.rover_mode_audio), stringResource(R.string.rover_kind_audio),
+                    type == DownloadType.Audio, Modifier.weight(1f)
+                ) {
+                    type = DownloadType.Audio
+                    updatePreferences()
                 }
             }
-            if (!isQuickDownload) {
-                DrawerSheetSubtitle(text = stringResource(id = R.string.format_selection))
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                    SingleChoiceChip(
-                        selected = !formatSelection || playlist, onClick = {
-                            formatSelection = false
-                            FORMAT_SELECTION.updateBoolean(false)
-                        }, enabled = type != DownloadType.Command,
-                        label = stringResource(id = R.string.auto)
+            val adjustable = !formatSorting && type != DownloadType.None
+            if (isCommand) {
+                RoverOption(stringResource(R.string.template_selection), template.name, { showTemplateSelectionDialog = true })
+                RoverOption(stringResource(R.string.edit_template, template.name), "", { showTemplateEditorDialog = true })
+                RoverOption(stringResource(R.string.new_template), "", { showTemplateCreatorDialog = true })
+            } else {
+                if (type != DownloadType.Audio) {
+                    RoverOption(
+                        stringResource(R.string.rover_quality), PreferenceStrings.getVideoResolutionDescComp(),
+                        { showVideoQualityDialog = true }, adjustable
                     )
-                    SingleChoiceChip(
-                        selected = formatSelection && !playlist,
-                        onClick = {
-                            formatSelection = true
-                            FORMAT_SELECTION.updateBoolean(true)
-                        },
-                        enabled = type != DownloadType.Command && !playlist,
-                        label = stringResource(id = R.string.custom)
+                    RoverOption(
+                        stringResource(R.string.format), PreferenceStrings.getVideoFormatLabel(videoFormatPreference),
+                        { showVideoFormatDialog = true }, adjustable
                     )
                 }
-            }
-
-            DrawerSheetSubtitle(text = stringResource(id = if (type == DownloadType.Command) R.string.template_selection else R.string.format_preference))
-            AnimatedContent(targetState = type, label = "", transitionSpec = {
-                (materialSharedAxisYIn(initialOffsetX = { it / 4 })).togetherWith(
-                    fadeOut(tween(durationMillis = 80))
-                )
-            }) { type ->
-                when (type) {
-                    DownloadType.Command -> {
-                        LazyRow(
-                            modifier = Modifier,
-                        ) {
-                            item {
-                                ButtonChip(
-                                    icon = Icons.Outlined.Code,
-                                    label = template.name,
-                                    onClick = { showTemplateSelectionDialog = true }
-                                )
-                            }
-                            item {
-                                ButtonChip(
-                                    icon = Icons.Outlined.NewLabel,
-                                    label = stringResource(id = R.string.new_template),
-                                    onClick = { showTemplateCreatorDialog = true }
-                                )
-                            }
-                            item {
-                                ButtonChip(
-                                    icon = Icons.Outlined.Edit,
-                                    label = stringResource(
-                                        id = R.string.edit_template,
-                                        template.name
-                                    ),
-                                    onClick = { showTemplateEditorDialog = true }
-                                )
-                            }
+                if (type == DownloadType.Audio) {
+                    val converted = remember(showAudioConversionDialog, type) {
+                        if (!AUDIO_CONVERT.getBoolean()) null else when (AUDIO_CONVERSION_FORMAT.getInt()) {
+                            CONVERT_MP3 -> "MP3"
+                            CONVERT_M4A -> "M4A"
+                            else -> null
                         }
                     }
-
-                    else -> {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                        ) {
-                            if (type != DownloadType.Audio) {
-                                ButtonChip(
-                                    onClick = {
-                                        showVideoFormatDialog = true
-                                    },
-                                    enabled = !formatSorting && type != DownloadType.None,
-                                    label = PreferenceStrings.getVideoFormatLabel(
-                                        videoFormatPreference
-                                    ),
-                                    icon = Icons.Outlined.VideoFile,
-                                    iconDescription = stringResource(id = R.string.video_format_preference)
-                                )
-                                ButtonChip(
-                                    label = PreferenceStrings.getVideoResolutionDescComp(),
-                                    icon = Icons.Outlined.HighQuality,
-                                    enabled = !formatSorting && type != DownloadType.None,
-                                    iconDescription = stringResource(id = R.string.video_quality)
-                                ) {
-                                    showVideoQualityDialog = true
-                                }
-                            }
-                            ButtonChip(
-                                onClick = {
-                                    showAudioSettingsDialog = true
-                                },
-                                enabled = !formatSorting && type != DownloadType.None,
-                                label = stringResource(R.string.audio_format),
-                                icon = Icons.Outlined.AudioFile
-                            )
-                            val convertToMp3 = stringResource(id = R.string.convert_to, "mp3")
-                            val convertToM4a = stringResource(id = R.string.convert_to, "m4a")
-                            val notConvert = stringResource(id = R.string.not_convert)
-
-                            if (type == DownloadType.Audio) {
-                                val convertAudioLabelText by remember(
-                                    showAudioConversionDialog,
-                                    type
-                                ) {
-                                    derivedStateOf {
-                                        if (!AUDIO_CONVERT.getBoolean()) {
-                                            notConvert
-                                        } else {
-                                            val format = AUDIO_CONVERSION_FORMAT.getInt()
-                                            when (format) {
-                                                CONVERT_MP3 -> convertToMp3
-                                                CONVERT_M4A -> convertToM4a
-                                                else -> notConvert
-                                            }
-                                        }
-                                    }
-                                }
-                                ButtonChip(
-                                    label = convertAudioLabelText,
-                                    icon = Icons.Outlined.Sync,
-                                ) {
-                                    showAudioConversionDialog = true
-                                }
-                            }
-                        }
-                    }
-                }
-
-            }
-
-            AnimatedVisibility(visible = type == DownloadType.Command) {
-
-
-            }
-
-            DrawerSheetSubtitle(
-                text = stringResource(
-                    R.string.additional_settings
-                )
-            )
-
-            Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                if (cookiesProfiles.isNotEmpty()) {
-                    VideoFilterChip(
-                        selected = cookies,
-                        onClick = {
-                            if (isQuickDownload) {
-                                cookies = !cookies
-                                COOKIES.updateBoolean(cookies)
-                            } else {
-                                showCookiesDialog = true
-                            }
-                        },
-                        label = stringResource(id = R.string.cookies)
+                    RoverOption(
+                        stringResource(R.string.rover_convert_audio),
+                        converted ?: stringResource(R.string.not_convert), { showAudioConversionDialog = true }
                     )
+                    RoverOption(stringResource(R.string.audio_format), "", { showAudioSettingsDialog = true }, adjustable)
                 }
-                if (sortingFields.isNotEmpty()) {
-                    FilterChip(
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                        selected = formatSorting,
-                        enabled = type != DownloadType.Command,
-                        onClick = { showFormatSortingDialog = true },
-                        label = {
-                            Text(text = stringResource(id = R.string.format_sorting))
-                        }
+                RoverSwitchRow(stringResource(R.string.download_subtitles), subtitle, {
+                    subtitle = it
+                    updatePreferences()
+                })
+            }
+            if (showMore) {
+                if (!isCommand) {
+                    if (type != DownloadType.Audio) RoverOption(
+                        stringResource(R.string.audio_format), "", { showAudioSettingsDialog = true }, adjustable
                     )
-                }
-                if (!isQuickDownload) {
-                    VideoFilterChip(
-                        selected = playlist, enabled = type != DownloadType.Command, onClick = {
-                            playlist = !playlist
+                    RoverSwitchRow(stringResource(R.string.create_thumbnail), thumbnail, {
+                        thumbnail = it
+                        updatePreferences()
+                    })
+                    if (!isQuickDownload) {
+                        RoverSwitchRow(stringResource(R.string.rover_pick_format), formatSelection && !playlist, {
+                            formatSelection = it
+                            FORMAT_SELECTION.updateBoolean(it)
+                        }, enabled = !playlist)
+                        RoverSwitchRow(stringResource(R.string.download_playlist), playlist, {
+                            playlist = it
                             formatSelection = false
                             updatePreferences()
-                        }, label = stringResource(R.string.download_playlist)
+                        })
+                    }
+                    if (sortingFields.isNotEmpty()) RoverOption(
+                        stringResource(R.string.format_sorting), "", { showFormatSortingDialog = true }
                     )
                 }
-                VideoFilterChip(
-                    selected = subtitle, enabled = type != DownloadType.Command, onClick = {
-                        subtitle = !subtitle
-                        updatePreferences()
-                    }, label = stringResource(id = R.string.download_subtitles)
-                )
-                VideoFilterChip(
-                    selected = thumbnail, enabled = type != DownloadType.Command, onClick = {
-                        thumbnail = !thumbnail
-                        updatePreferences()
-                    }, label = stringResource(R.string.create_thumbnail)
-                )
+                if (cookiesProfiles.isNotEmpty()) RoverSwitchRow(stringResource(R.string.rover_accounts_use), cookies, {
+                    if (isQuickDownload) {
+                        cookies = it
+                        COOKIES.updateBoolean(it)
+                    } else showCookiesDialog = true
+                })
+                RoverSwitchRow(stringResource(R.string.rover_use_command), isCommand, {
+                    type = if (it) DownloadType.Command else DownloadType.Video
+                    updatePreferences()
+                })
             }
-
-
+            RoverLine()
+            TextButton(
+                onClick = { showMore = !showMore }, contentPadding = PaddingValues(0.dp),
+                modifier = Modifier.padding(top = 2.dp)
+            ) { Text(stringResource(if (showMore) R.string.rover_less_options else R.string.rover_more_options)) }
         }
     }
     if (showDialog) {
 
         @Composable
         fun SheetContent(onDismissRequest: () -> Unit) {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Icon(
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    imageVector = Icons.Outlined.DoneAll,
-                    contentDescription = null
-                )
-                Text(
-                    text = stringResource(R.string.settings_before_download),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(vertical = 16.dp),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
-                sheetContent()
-                val state = rememberLazyListState()
-                LazyRow(
+            Column {
+                Column(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(stringResource(R.string.rover_sheet_title), style = MaterialTheme.typography.headlineSmall)
+                    val links = url.lines().filter { it.isNotBlank() }
+                    if (links.isNotEmpty()) Text(
+                        text = if (links.size > 1) stringResource(R.string.rover_clipboard_found_many, links.size)
+                        else links.first().substringAfter("://").removePrefix("www."),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    sheetContent()
+                }
+                RoverButton(
+                    text = stringResource(R.string.rover_download),
+                    onClick = downloadButtonCallback,
+                    enabled = type != DownloadType.None,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 24.dp),
-                    horizontalArrangement = Arrangement.End,
-                    state = state,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    item {
-                        OutlinedButtonWithIcon(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            onClick = onDismissRequest,
-                            icon = Icons.Outlined.Cancel,
-                            text = stringResource(R.string.cancel)
-                        )
-                    }
-                    item {
-                        FilledButtonWithIcon(
-                            onClick = downloadButtonCallback,
-                            icon = Icons.Outlined.DownloadDone,
-                            text = stringResource(R.string.start_download),
-                            enabled = type != DownloadType.None
-                        )
-                    }
-                }
+                        .padding(top = 10.dp)
+                )
             }
         }
 
@@ -533,7 +356,7 @@ fun DownloadSettingDialog(
 
                 SealModalBottomSheetM2(
                     sheetState = sheetState,
-                    horizontalPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalPadding = PaddingValues(horizontal = 22.dp),
                     sheetContent = {
                         SheetContent(onDismissRequest = {
                             scope.launch {
@@ -554,7 +377,7 @@ fun DownloadSettingDialog(
 
                 SealModalBottomSheet(
                     sheetState = sheetState,
-                    horizontalPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalPadding = PaddingValues(horizontal = 22.dp),
                     onDismissRequest = onDismissRequest,
                     content = {
                         SheetContent(onDismissRequest = onSheetDismiss)
@@ -564,17 +387,10 @@ fun DownloadSettingDialog(
         } else {
             AlertDialog(onDismissRequest = onDismissRequest, confirmButton = {
                 TextButton(onClick = downloadButtonCallback) {
-                    Text(text = stringResource(R.string.start_download))
+                    Text(text = stringResource(R.string.rover_download))
                 }
-            }, dismissButton = { DismissButton { onDismissRequest() } }, icon = {
-                Icon(
-                    imageVector = Icons.Outlined.DoneAll, contentDescription = null
-                )
-            }, title = {
-                Text(
-                    stringResource(R.string.settings_before_download),
-                    textAlign = TextAlign.Center
-                )
+            }, dismissButton = { DismissButton { onDismissRequest() } }, title = {
+                Text(stringResource(R.string.rover_sheet_title))
             }, text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     sheetContent()
@@ -659,5 +475,21 @@ fun DownloadSettingDialog(
                 sortingFields = it
                 SORTING_FIELDS.updateString(it)
             })
+    }
+}
+
+/** Video o audio: lo primero que se elige. */
+@Composable
+private fun KindTile(title: String, detail: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        selected = selected, onClick = onClick, shape = RoverCut, modifier = modifier,
+        color = if (selected) scheme.primary else scheme.surfaceContainerHighest,
+        contentColor = if (selected) scheme.onPrimary else scheme.onSurface
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
+            Text(detail, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }

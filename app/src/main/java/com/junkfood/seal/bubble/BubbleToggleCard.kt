@@ -14,7 +14,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.junkfood.seal.ui.rover.RoverSwitch as Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -82,8 +82,8 @@ fun BubbleToggleCard(modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
     Surface(
         onClick = ::toggle,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = com.junkfood.seal.ui.rover.RoverCut,
+        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -109,7 +109,7 @@ fun BubbleToggleCard(modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Switch(checked = enabled, onCheckedChange = { toggle() })
+            Switch(checked = enabled, onCheckedChange = null)
         }
     }
     AnimatedVisibility(visible = enabled) {
@@ -117,7 +117,7 @@ fun BubbleToggleCard(modifier: Modifier = Modifier) {
             onClick = {
                 runCatching { context.startActivity(RoverAccessibilityService.settingsIntent()) }
             },
-            shape = RoundedCornerShape(20.dp),
+            shape = com.junkfood.seal.ui.rover.RoverCut,
             color = if (autoDetect) MaterialTheme.colorScheme.primaryContainer
             else MaterialTheme.colorScheme.tertiaryContainer,
             modifier = Modifier

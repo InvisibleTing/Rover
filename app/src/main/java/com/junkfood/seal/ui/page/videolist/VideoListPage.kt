@@ -1,5 +1,18 @@
 package com.junkfood.seal.ui.page.videolist
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import com.junkfood.seal.ui.rover.RiftMark
+import com.junkfood.seal.ui.rover.RoverHeader
+import com.junkfood.seal.ui.rover.RoverTab
 import androidx.compose.material.icons.outlined.Lock
 import com.junkfood.seal.util.RoverVault
 import VideoStreamSVG
@@ -14,17 +27,13 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.ExperimentalMaterialApi
@@ -48,10 +57,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TriStateCheckbox
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,7 +72,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -88,16 +93,11 @@ import com.junkfood.seal.database.backup.BackupUtil.toURLListString
 import com.junkfood.seal.database.objects.DownloadedVideoInfo
 import com.junkfood.seal.ui.common.HapticFeedback.slightHapticFeedback
 import com.junkfood.seal.ui.common.LocalWindowWidthState
-import com.junkfood.seal.ui.common.SVGImage
-import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.ui.component.CheckBoxItem
 import com.junkfood.seal.ui.component.ConfirmButton
 import com.junkfood.seal.ui.component.DismissButton
-import com.junkfood.seal.ui.component.LargeTopAppBar
-import com.junkfood.seal.ui.component.MediaListItem
 import com.junkfood.seal.ui.component.SealDialog
 import com.junkfood.seal.ui.component.SealSearchBar
-import com.junkfood.seal.ui.component.VideoFilterChip
 import com.junkfood.seal.util.AUDIO_REGEX
 import com.junkfood.seal.util.FileUtil
 import com.junkfood.seal.util.ToastUtil
@@ -157,12 +157,6 @@ fun VideoListPage(
     }
     val filterSet by viewModel.filterSetFlow.collectAsState(mutableSetOf())
 
-    val scrollBehavior =
-        if (fullVideoList.isNotEmpty()) TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-            rememberTopAppBarState(),
-            canScroll = { true }
-        ) else TopAppBarDefaults.pinnedScrollBehavior()
-
     val scope = rememberCoroutineScope()
     val softKeyboardController = LocalSoftwareKeyboardController.current
     val view = LocalView.current
@@ -184,49 +178,26 @@ fun VideoListPage(
     var showExportDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
 
-    val lazyListState = rememberLazyListState()
+    val gridState = rememberLazyStaggeredGridState()
 
     @Composable
     fun FilterChips(modifier: Modifier = Modifier) {
         Row(
             modifier
                 .horizontalScroll(rememberScrollState())
-                .selectableGroup(),
+                .selectableGroup()
+                .padding(horizontal = 12.dp),
         ) {
-            Row(modifier = Modifier.padding(horizontal = 8.dp)) {
-                VideoFilterChip(
-                    selected = viewState.audioFilter,
-                    onClick = { viewModel.clickAudioFilter() },
-                    label = stringResource(id = R.string.audio),
-                )
-
-                VideoFilterChip(
-                    selected = viewState.videoFilter,
-                    onClick = { viewModel.clickVideoFilter() },
-                    label = stringResource(id = R.string.video),
-                )
-                if (filterSet.isNotEmpty()) {
-                    VerticalDivider(
-                        modifier = Modifier
-                            .padding(horizontal = 6.dp)
-                            .height(24.dp)
-                            .width(1f.dp)
-                            .align(Alignment.CenterVertically),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                    )
-                    VideoFilterChip(
-                        selected = viewState.activeFilterIndex == -1,
-                        onClick = { if (viewState.activeFilterIndex != -1) viewModel.clickExtractorFilter(viewState.activeFilterIndex) },
-                        label = stringResource(R.string.rover_library_all)
-                    )
-                    for (i in 0 until filterSet.size) {
-                        VideoFilterChip(
-                            selected = viewState.activeFilterIndex == i,
-                            onClick = { viewModel.clickExtractorFilter(i) },
-                            label = filterSet.elementAt(i)
-                        )
-                    }
-                }
+            val everything = !viewState.audioFilter && !viewState.videoFilter && viewState.activeFilterIndex == -1
+            RoverTab(stringResource(R.string.rover_library_all), everything, {
+                if (viewState.audioFilter) viewModel.clickAudioFilter()
+                if (viewState.videoFilter) viewModel.clickVideoFilter()
+                if (viewState.activeFilterIndex != -1) viewModel.clickExtractorFilter(viewState.activeFilterIndex)
+            })
+            RoverTab(stringResource(R.string.rover_videos), viewState.videoFilter, { viewModel.clickVideoFilter() })
+            RoverTab(stringResource(R.string.rover_audios), viewState.audioFilter, { viewModel.clickAudioFilter() })
+            filterSet.forEachIndexed { i, name ->
+                RoverTab(name, viewState.activeFilterIndex == i, { viewModel.clickExtractorFilter(i) })
             }
         }
     }
@@ -304,16 +275,9 @@ fun VideoListPage(
     }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
-                title = {
-                    Text(
-                        modifier = Modifier,
-                        text = stringResource(R.string.rover_tab_library)
-                    )
-                }, actions = {
-                    Row {
+            Column {
+                RoverHeader(stringResource(R.string.rover_tab_library)) {
                         IconButton(onClick = onOpenVault) {
                             Icon(
                                 Icons.Outlined.Lock,
@@ -329,7 +293,7 @@ fun VideoListPage(
                                     if (it) {
                                         scope.launch {
                                             delay(50)
-                                            lazyListState.animateScrollToItem(0)
+                                            gridState.animateScrollToItem(0)
                                         }
                                     }
                                 },
@@ -385,9 +349,17 @@ fun VideoListPage(
                             }
 
                         }
-                    }
-                }, scrollBehavior = scrollBehavior
-            )
+                }
+                AnimatedVisibility(visible = viewState.isSearching) {
+                    SealSearchBar(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        text = viewState.searchText,
+                        placeholderText = stringResource(R.string.search_in_downloads),
+                        onValueChange = viewModel::updateSearchText
+                    )
+                }
+                if (fullVideoList.isNotEmpty()) FilterChips(Modifier.fillMaxWidth().padding(bottom = 6.dp))
+            }
         }, bottomBar = {
             AnimatedVisibility(
                 isSelectEnabled,
@@ -446,113 +418,94 @@ fun VideoListPage(
             SnackbarHost(hostState = hostState)
         }
     ) { innerPadding ->
-        if (fullVideoList.isEmpty())
-            Box(
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    SVGImage(
-                        SVGString = VideoStreamSVG,
-                        contentDescription = null,
-                        modifier = Modifier.padding(horizontal = 72.dp, vertical = 20.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.no_downloaded_media),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-        val cellCount = when (LocalWindowWidthState.current) {
-            WindowWidthSizeClass.Expanded -> 2
-            else -> 1
-        }
-        val span: (LazyGridItemSpanScope) -> GridItemSpan = { GridItemSpan(cellCount) }
-        LazyColumn(
-            modifier = Modifier.padding(innerPadding),
-            state = lazyListState
+        if (fullVideoList.isEmpty()) Column(
+            modifier = Modifier.padding(innerPadding).fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (fullVideoList.isNotEmpty()) {
-                item {
-                    Column {
-                        AnimatedVisibility(visible = viewState.isSearching) {
-                            SealSearchBar(
-                                modifier = Modifier
-                                    .padding(horizontal = 12.dp)
-                                    .padding(vertical = 8.dp),
-                                text = viewState.searchText,
-                                placeholderText = stringResource(R.string.search_in_downloads),
-                                onValueChange = viewModel::updateSearchText
-                            )
-                        }
-                        FilterChips(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp)
-                        )
-                    }
-                }
-            }
-            for (info in videoList) {
-
-                item(
-                    key = info.id,
-                    contentType = { info.videoPath.contains(AUDIO_REGEX) }) {
-                    with(info) {
-                        AnimatedVisibility(
-                            modifier = Modifier,
-                            visible = info.filterSort(viewState, filterSet),
-                            exit = shrinkVertically() + fadeOut(),
-                            enter = expandVertically() + fadeIn()
-                        ) {
-                            MediaListItem(
-                                modifier = Modifier,
-                                title = videoTitle,
-                                author = videoAuthor,
-                                thumbnailUrl = thumbnailUrl,
-                                videoPath = videoPath,
-                                videoFileSize = fileSizeMap.getOrElse(id) { 0L },
-                                videoUrl = videoUrl,
-                                isSelectEnabled = { isSelectEnabled },
-                                isSelected = { selectedItemIds.contains(id) },
-                                onSelect = {
-                                    if (selectedItemIds.contains(id)) selectedItemIds.remove(
-                                        id
-                                    )
-                                    else selectedItemIds.add(id)
-                                },
-                                onClick = {
-                                    if (java.io.File(videoPath).exists() || videoPath.startsWith("content://")) {
-                                        onOpenPlayer(videoPath)
-                                    } else FileUtil.openFile(path = videoPath) {
-                                        ToastUtil.makeToastSuspend(App.context.getString(R.string.file_unavailable))
-                                    }
-                                }, onLongClick = {
-                                    isSelectEnabled = true
-                                    selectedItemIds.add(id)
-                                },
-                                onShowContextMenu = {
-                                    view.slightHapticFeedback()
-                                    currentVideoInfo = info
-                                    scope.launch {
-                                        showBottomSheet = true
-                                        delay(50)
-                                        sheetState.show()
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-
+            RiftMark(Modifier.size(120.dp, 220.dp))
+            Text(
+                stringResource(R.string.rover_library_empty), style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 20.dp)
+            )
+            Text(
+                stringResource(R.string.rover_library_empty_hint), textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 40.dp, vertical = 4.dp)
+            )
         }
 
-
+        val shown = remember(videoList, viewState, filterSet) { videoList.filter { it.filterSort(viewState, filterSet) } }
+        val latest = shown.firstOrNull().takeIf { !viewState.isSearching }
+        fun open(info: DownloadedVideoInfo) {
+            val path = info.videoPath
+            if (java.io.File(path).exists() || path.startsWith("content://")) onOpenPlayer(path)
+            else FileUtil.openFile(path = path) {
+                ToastUtil.makeToastSuspend(App.context.getString(R.string.file_unavailable))
+            }
+        }
+        fun startSelecting(info: DownloadedVideoInfo) {
+            isSelectEnabled = true
+            if (info.id !in selectedItemIds) selectedItemIds.add(info.id)
+        }
+        fun tap(info: DownloadedVideoInfo) {
+            if (!isSelectEnabled) open(info)
+            else if (!selectedItemIds.remove(info.id)) selectedItemIds.add(info.id)
+        }
+        fun more(info: DownloadedVideoInfo) {
+            view.slightHapticFeedback()
+            currentVideoInfo = info
+            scope.launch {
+                showBottomSheet = true
+                delay(50)
+                sheetState.show()
+            }
+        }
+        if (fullVideoList.isNotEmpty()) LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Fixed(
+                when (LocalWindowWidthState.current) {
+                    WindowWidthSizeClass.Expanded -> 4
+                    WindowWidthSizeClass.Medium -> 3
+                    else -> 2
+                }
+            ),
+            state = gridState,
+            verticalItemSpacing = 14.dp,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 22.dp),
+            modifier = Modifier.padding(innerPadding).fillMaxSize()
+        ) {
+            if (latest != null) item(key = "ultimo", span = StaggeredGridItemSpan.FullLine) {
+                RoverLatest(
+                    latest, selecting = isSelectEnabled, selected = latest.id in selectedItemIds,
+                    onClick = { tap(latest) }, onLongClick = { startSelecting(latest) }, onMore = { more(latest) },
+                    modifier = Modifier.bleed(22.dp)
+                )
+            }
+            item(key = "cuenta", span = StaggeredGridItemSpan.FullLine) {
+                val audios = shown.count { it.isAudio }
+                val videos = shown.size - audios
+                val bytes = shown.sumOf { fileSizeMap[it.id] ?: 0L }
+                Text(
+                    listOfNotNull(
+                        if (videos > 0) pluralStringResource(R.plurals.rover_count_videos, videos, videos) else null,
+                        if (audios > 0) pluralStringResource(R.plurals.rover_count_audios, audios, audios) else null,
+                        if (shown.isEmpty()) stringResource(R.string.rover_library_none) else bytes.toFileSizeText()
+                    ).joinToString(", "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 2.dp)
+                )
+            }
+            items(if (latest == null) shown else shown.drop(1), key = { it.id }) { info ->
+                RoverMediaCell(
+                    info = info, size = fileSizeMap.getOrElse(info.id) { 1L },
+                    selecting = isSelectEnabled, selected = info.id in selectedItemIds,
+                    onClick = { tap(info) }, onLongClick = { startSelecting(info) }, onMore = { more(info) }
+                )
+            }
+            item(key = "fin", span = StaggeredGridItemSpan.FullLine) { Spacer(Modifier.height(24.dp)) }
+        }
     }
 
 

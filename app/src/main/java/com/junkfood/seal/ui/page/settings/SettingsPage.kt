@@ -1,5 +1,6 @@
 package com.junkfood.seal.ui.page.settings
 
+import com.junkfood.seal.ui.rover.RoverHeader
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -13,22 +14,20 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AudioFile
-import androidx.compose.material.icons.rounded.EnergySavingsLeaf
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.SettingsApplications
-import androidx.compose.material.icons.rounded.SignalCellular4Bar
-import androidx.compose.material.icons.rounded.SignalWifi4Bar
-import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material.icons.rounded.VideoFile
-import androidx.compose.material.icons.rounded.ViewComfy
-import androidx.compose.material.icons.rounded.VolunteerActivism
+import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.outlined.EnergySavingsLeaf
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.SettingsApplications
+import androidx.compose.material.icons.outlined.SignalCellular4Bar
+import androidx.compose.material.icons.outlined.SignalWifi4Bar
+import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.VideoFile
+import androidx.compose.material.icons.outlined.ViewComfy
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
@@ -39,18 +38,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.junkfood.seal.App
 import com.junkfood.seal.R
 import com.junkfood.seal.ui.common.Route
 import com.junkfood.seal.ui.common.intState
-import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.ui.component.PreferencesHintCard
 import com.junkfood.seal.ui.component.SettingItem
-import com.junkfood.seal.ui.component.SettingTitle
-import com.junkfood.seal.ui.component.SmallTopAppBar
 import com.junkfood.seal.util.EXTRACT_AUDIO
 import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.PreferenceUtil.updateInt
@@ -97,7 +92,6 @@ fun SettingsPage(
                 showBatteryHint = !pm.isIgnoringBatteryOptimizations(context.packageName)
             }
         }
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     val showSponsorMessage by SHOW_SPONSOR_MSG.intState
 
@@ -105,22 +99,10 @@ fun SettingsPage(
         SHOW_SPONSOR_MSG.updateInt(showSponsorMessage + 1)
     }
 
-    Scaffold(modifier = Modifier
-        .fillMaxSize()
-        .nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            SmallTopAppBar(
-                titleText = stringResource(id = R.string.settings),
-                navigationIcon = { BackButton(onNavigateBack) },
-                scrollBehavior = scrollBehavior
-            )
-        }) {
+    Scaffold(topBar = { RoverHeader(stringResource(R.string.settings), onNavigateBack) }) {
         LazyColumn(
             modifier = Modifier.padding(it)
         ) {
-            item {
-                SettingTitle(text = stringResource(id = R.string.settings))
-            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
             ) {
                 item {
@@ -130,7 +112,7 @@ fun SettingsPage(
                     ) {
                         PreferencesHintCard(
                             title = stringResource(R.string.battery_configuration),
-                            icon = Icons.Rounded.EnergySavingsLeaf,
+                            icon = Icons.Outlined.EnergySavingsLeaf,
                             description = stringResource(R.string.battery_configuration_desc),
                         ) {
                             launcher.launch(intent)
@@ -140,25 +122,24 @@ fun SettingsPage(
                     }
                 }
             }
-            if (false)
-                item {
-                    PreferencesHintCard(
-                        title = stringResource(id = R.string.sponsor),
-                        icon = Icons.Rounded.VolunteerActivism,
-                        description = stringResource(id = R.string.sponsor_desc)
-                    ) {
-                        onNavigateTo(Route.DONATE)
-                    }
-                }
             item {
                 SettingItem(
-                    title = stringResource(id = R.string.general_settings),
+                    title = stringResource(id = R.string.look_and_feel),
                     description = stringResource(
-                        id = R.string.general_settings_desc
+                        id = R.string.display_settings
                     ),
-                    icon = Icons.Rounded.SettingsApplications
+                    icon = Icons.Outlined.Palette
                 ) {
-                    onNavigateTo(Route.GENERAL_DOWNLOAD_PREFERENCES)
+                    onNavigateTo(Route.APPEARANCE)
+                }
+            }
+            item {
+                SettingItem(
+                    title = stringResource(id = R.string.format),
+                    description = stringResource(id = R.string.format_settings_desc),
+                    icon = if (EXTRACT_AUDIO.getBoolean()) Icons.Outlined.AudioFile else Icons.Outlined.VideoFile
+                ) {
+                    onNavigateTo(Route.DOWNLOAD_FORMAT)
                 }
             }
             item {
@@ -167,47 +148,20 @@ fun SettingsPage(
                     description = stringResource(
                         id = R.string.download_directory_desc
                     ),
-                    icon = Icons.Rounded.Folder
+                    icon = Icons.Outlined.Folder
                 ) {
                     onNavigateTo(Route.DOWNLOAD_DIRECTORY)
                 }
             }
             item {
                 SettingItem(
-                    title = stringResource(id = R.string.format),
-                    description = stringResource(id = R.string.format_settings_desc),
-                    icon = if (EXTRACT_AUDIO.getBoolean()) Icons.Rounded.AudioFile else Icons.Rounded.VideoFile
-                ) {
-                    onNavigateTo(Route.DOWNLOAD_FORMAT)
-                }
-            }
-            item {
-                SettingItem(
-                    title = stringResource(id = R.string.network),
-                    description = stringResource(id = R.string.network_settings_desc),
-                    icon = if (App.connectivityManager.isActiveNetworkMetered) Icons.Rounded.SignalCellular4Bar else Icons.Rounded.SignalWifi4Bar
-                ) {
-                    onNavigateTo(Route.NETWORK_PREFERENCES)
-                }
-            }
-            item {
-                SettingItem(
-                    title = stringResource(id = R.string.custom_command),
-                    description = stringResource(id = R.string.custom_command_desc),
-                    icon = Icons.Rounded.Terminal
-                ) {
-                    onNavigateTo(Route.TEMPLATE)
-                }
-            }
-            item {
-                SettingItem(
-                    title = stringResource(id = R.string.look_and_feel),
+                    title = stringResource(id = R.string.general_settings),
                     description = stringResource(
-                        id = R.string.display_settings
+                        id = R.string.general_settings_desc
                     ),
-                    icon = Icons.Rounded.Palette
+                    icon = Icons.Outlined.SettingsApplications
                 ) {
-                    onNavigateTo(Route.APPEARANCE)
+                    onNavigateTo(Route.GENERAL_DOWNLOAD_PREFERENCES)
                 }
             }
             item {
@@ -216,9 +170,27 @@ fun SettingsPage(
                     description = stringResource(
                         id = R.string.settings_before_download
                     ),
-                    icon = Icons.Rounded.ViewComfy
+                    icon = Icons.Outlined.ViewComfy
                 ) {
                     onNavigateTo(Route.INTERACTION)
+                }
+            }
+            item {
+                SettingItem(
+                    title = stringResource(id = R.string.network),
+                    description = stringResource(id = R.string.network_settings_desc),
+                    icon = if (App.connectivityManager.isActiveNetworkMetered) Icons.Outlined.SignalCellular4Bar else Icons.Outlined.SignalWifi4Bar
+                ) {
+                    onNavigateTo(Route.NETWORK_PREFERENCES)
+                }
+            }
+            item {
+                SettingItem(
+                    title = stringResource(id = R.string.custom_command),
+                    description = stringResource(id = R.string.custom_command_desc),
+                    icon = Icons.Outlined.Terminal
+                ) {
+                    onNavigateTo(Route.TEMPLATE)
                 }
             }
             item {
@@ -226,7 +198,7 @@ fun SettingsPage(
                 SettingItem(
                     title = stringResource(id = R.string.about), description = stringResource(
                         id = R.string.about_page
-                    ), icon = Icons.Rounded.Info
+                    ), icon = Icons.Outlined.Info
                 ) {
                     onNavigateTo(Route.ABOUT)
                 }

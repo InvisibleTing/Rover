@@ -11,11 +11,11 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.ManageAccounts
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import com.junkfood.seal.ui.rover.DockTab
+import com.junkfood.seal.ui.rover.RoverDock
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
@@ -168,7 +168,7 @@ fun HomeEntry(
     val tabs = listOf(
         Triple(Route.HOME, R.string.rover_tab_explore, Icons.Outlined.Explore),
         Triple(Route.DOWNLOADS, R.string.rover_tab_library, Icons.Outlined.VideoLibrary),
-        Triple(Route.ACCOUNTS, R.string.rover_tab_accounts, Icons.Outlined.ManageAccounts),
+        Triple(Route.ACCOUNTS, R.string.rover_tab_accounts, Icons.Outlined.PersonOutline),
     )
     val showBottomBar = tabs.any { it.first == currentRoute }
     val navigateToTab: (String) -> Unit = { route ->
@@ -185,19 +185,13 @@ fun HomeEntry(
         bottomBar = {
             AnimatedVisibility(
                 visible = showBottomBar,
-                enter = expandVertically(),
+                enter = expandVertically(clip = false),
                 exit = shrinkVertically()
             ) {
-                NavigationBar {
-                    tabs.forEach { (route, label, icon) ->
-                        NavigationBarItem(
-                            selected = currentRoute == route,
-                            onClick = { navigateToTab(route) },
-                            icon = { Icon(icon, contentDescription = null) },
-                            label = { Text(stringResource(label)) }
-                        )
-                    }
-                }
+                RoverDock(
+                    tabs.map { (route, label, icon) -> DockTab(route, stringResource(label), icon) },
+                    currentRoute, navigateToTab
+                )
             }
         }
     ) { scaffoldPadding ->

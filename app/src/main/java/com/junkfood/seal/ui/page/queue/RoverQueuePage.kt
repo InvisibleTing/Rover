@@ -1,5 +1,12 @@
 package com.junkfood.seal.ui.page.queue
 
+import com.junkfood.seal.ui.rover.RiftProgress
+import com.junkfood.seal.ui.rover.RoverButton
+import com.junkfood.seal.ui.rover.RoverCutSmall
+import com.junkfood.seal.ui.rover.RoverHeader
+import com.junkfood.seal.ui.rover.RoverLine
+import com.junkfood.seal.ui.rover.RoverSwitchRow
+import com.junkfood.seal.ui.rover.RoverTab
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -18,34 +25,26 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.junkfood.seal.ui.rover.RoverSwitch as Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -100,89 +99,42 @@ fun RoverQueuePage(
     val parallel by RoverQueue.parallel.collectAsStateWithLifecycle()
     val autoRetry by RoverQueue.autoRetry.collectAsStateWithLifecycle()
 
-    Scaffold(topBar = {
-        TopAppBar(
-            title = {
-                Text(stringResource(R.string.rover_queue_title), style = MaterialTheme.typography.headlineSmall)
-            },
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Outlined.ArrowBack, stringResource(R.string.back))
-                }
-            }
-        )
-    }) { padding ->
+    Scaffold(topBar = { RoverHeader(stringResource(R.string.rover_queue_title), onBack) }) { padding ->
         LazyColumn(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 22.dp)
         ) {
             item(key = "opciones") {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Text(
-                            stringResource(R.string.rover_queue_parallel),
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for (n in 1..4) FilterChip(
-                                selected = parallel == n,
-                                onClick = { RoverQueue.setParallel(n) },
-                                label = { Text("$n") }
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { RoverQueue.setAutoRetry(!autoRetry) }
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    stringResource(R.string.rover_queue_auto_retry),
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                Text(
-                                    stringResource(R.string.rover_queue_auto_retry_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Switch(checked = autoRetry, onCheckedChange = { RoverQueue.setAutoRetry(it) })
-                        }
-                    }
+                RoverLine()
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(52.dp)) {
+                    Text(
+                        stringResource(R.string.rover_queue_parallel),
+                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f)
+                    )
+                    for (n in 1..4) RoverTab("$n", parallel == n, { RoverQueue.setParallel(n) })
                 }
+                RoverSwitchRow(
+                    stringResource(R.string.rover_queue_auto_retry), autoRetry, { RoverQueue.setAutoRetry(it) },
+                    description = stringResource(R.string.rover_queue_auto_retry_desc)
+                )
+                RoverLine()
             }
             if (items.isNotEmpty()) item(key = "todas") {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.horizontalScroll(rememberScrollState())
-                ) {
-                    if (items.any { it.isPending }) AssistChip(
-                        onClick = { RoverQueue.pauseAll() },
-                        label = { Text(stringResource(R.string.rover_queue_pause_all)) },
-                        leadingIcon = { Icon(Icons.Outlined.Pause, null, Modifier.size(18.dp)) }
-                    )
-                    if (items.any { it.status == Status.PAUSED }) AssistChip(
-                        onClick = { RoverQueue.resumeAll() },
-                        label = { Text(stringResource(R.string.rover_queue_resume_all)) },
-                        leadingIcon = { Icon(Icons.Outlined.PlayArrow, null, Modifier.size(18.dp)) }
-                    )
-                    if (items.any { it.status == Status.FAILED }) AssistChip(
-                        onClick = { RoverQueue.retryAll() },
-                        label = { Text(stringResource(R.string.rover_queue_retry_all)) }
-                    )
-                    if (items.any { it.isFinished }) AssistChip(
-                        onClick = { RoverQueue.clearFinished() },
-                        label = { Text(stringResource(R.string.rover_queue_clear)) },
-                        leadingIcon = { Icon(Icons.Outlined.DoneAll, null, Modifier.size(18.dp)) }
-                    )
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
+                    if (items.any { it.isPending }) TextButton(onClick = { RoverQueue.pauseAll() }) {
+                        Text(stringResource(R.string.rover_queue_pause_all))
+                    }
+                    if (items.any { it.status == Status.PAUSED }) TextButton(onClick = { RoverQueue.resumeAll() }) {
+                        Text(stringResource(R.string.rover_queue_resume_all))
+                    }
+                    if (items.any { it.status == Status.FAILED }) TextButton(onClick = { RoverQueue.retryAll() }) {
+                        Text(stringResource(R.string.rover_queue_retry_all))
+                    }
+                    if (items.any { it.isFinished }) TextButton(onClick = { RoverQueue.clearFinished() }) {
+                        Text(stringResource(R.string.rover_queue_clear))
+                    }
                 }
             }
             if (items.isEmpty()) item(key = "vacia") {
@@ -214,7 +166,7 @@ fun QueueSummary(
     val shown = items.forDisplay().let { list ->
         list.filterNot { it.isFinished }.ifEmpty { list.takeLast(1) }
     }.take(3)
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.rover_queue_title),
@@ -276,28 +228,19 @@ fun QueueCard(
     }
     val failed = item.status == Status.FAILED
     val scheme = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = if (failed) scheme.errorContainer.copy(alpha = 0.55f) else scheme.surfaceContainer,
-        modifier = Modifier
+    Column(
+        Modifier
             .fillMaxWidth()
-            .then(
-                if (item.path != null) Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable { onOpenPlayer(item.path) } else Modifier
-            )
+            .animateContentSize()
+            .then(if (item.path != null) Modifier.clickable { onOpenPlayer(item.path) } else Modifier)
     ) {
-        Column(
-            Modifier
-                .animateContentSize()
-                .padding(12.dp)
-        ) {
+        Column(Modifier.padding(vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(width = 72.dp, height = 48.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .size(width = 56.dp, height = 68.dp)
+                        .clip(RoverCutSmall)
                 ) {
                     Surface(color = scheme.surfaceContainerHighest, modifier = Modifier.fillMaxSize()) {}
                     val frame = local
@@ -327,6 +270,7 @@ fun QueueCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = if (failed) scheme.error else scheme.onSurfaceVariant
                     )
+                    if (item.isActive) RiftProgress(if (item.progress > 0f) item.progress / 100f else -1f)
                 }
                 when (item.status) {
                     Status.QUEUED, Status.FETCHING, Status.DOWNLOADING, Status.WAITING ->
@@ -343,15 +287,6 @@ fun QueueCard(
                 IconButton(onClick = { RoverQueue.remove(item.id) }) {
                     Icon(Icons.Outlined.Close, stringResource(R.string.rover_queue_remove))
                 }
-            }
-            if (item.isActive) {
-                Spacer(Modifier.height(10.dp))
-                val bar = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(4.dp))
-                if (item.progress > 0f) LinearProgressIndicator(
-                    progress = { (item.progress / 100f).coerceIn(0f, 1f) }, modifier = bar
-                ) else LinearProgressIndicator(modifier = bar)
             }
             when (item.status) {
                 Status.QUEUED -> if (showOrder) Row(Modifier.align(Alignment.End)) {
@@ -382,6 +317,7 @@ fun QueueCard(
                 else -> Unit
             }
         }
+        RoverLine()
     }
 }
 
@@ -444,9 +380,9 @@ fun ErrorHelp(
                 ToastUtil.makeToast(R.string.error_copied)
             }) { Text(stringResource(R.string.rover_copy_report)) }
             Spacer(Modifier.width(4.dp))
-            if (kind == RoverErrors.Kind.LOGIN) FilledTonalButton(onClick = onNavigateToAccounts) {
-                Text(stringResource(R.string.rover_connect_account))
-            } else FilledTonalButton(onClick = onRetry) { Text(stringResource(R.string.rover_queue_retry)) }
+            if (kind == RoverErrors.Kind.LOGIN) RoverButton(
+                stringResource(R.string.rover_connect_account), onNavigateToAccounts
+            ) else RoverButton(stringResource(R.string.rover_queue_retry), onRetry)
         }
     }
 }

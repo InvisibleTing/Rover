@@ -75,6 +75,7 @@ class DownloadViewModel @Inject constructor() : ViewModel() {
         if (PLAYLIST.getBoolean() || FORMAT_SELECTION.getBoolean()) {
             if (!Downloader.isDownloaderAvailable()) return
             Downloader.updateState(State.FetchingInfo)
+            updateUrl("")
             viewModelScope.launch(Dispatchers.IO) {
                 if (PLAYLIST.getBoolean()) parsePlaylistInfo(url) else fetchInfoForFormatSelection(url)
             }

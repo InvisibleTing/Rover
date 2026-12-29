@@ -1,47 +1,42 @@
-# Sonido original de vidrio rompiéndose, sincronizado con la intro (sin muestras de terceros)
-import numpy as np, wave, subprocess
-sr=44100; T=4.7; N=int(sr*T); rng=np.random.default_rng(7)
-out=np.zeros((N,2))
-def add(sig,t,pan=0.0,g=1.0):
-    i=int(t*sr); n=min(len(sig),N-i)
-    if n<=0:return
-    a=(pan+1)*np.pi/4
-    out[i:i+n,0]+=sig[:n]*g*np.cos(a); out[i:i+n,1]+=sig[:n]*g*np.sin(a)
-def hp(x,fc):   # paso alto por FFT
-    X=np.fft.rfft(x); f=np.fft.rfftfreq(len(x),1/sr); return np.fft.irfft(X/(1+(fc/np.maximum(f,1))**4),len(x))
-def shard(f,d):  # trozo de vidrio: modos inarmónicos con caída rápida
-    n=int(sr*d*5); t=np.arange(n)/sr; s=np.zeros(n)
-    for r,a in [(1,1),(1.58,.7),(2.32,.55),(2.93,.4),(3.87,.3)]:
-        fr=f*r*rng.uniform(.98,1.02)
-        if fr<19000: s+=a*np.sin(2*np.pi*fr*t+rng.uniform(0,6.28))*np.exp(-t/(d/r**.6))
-    s[:22]*=np.linspace(0,1,22); return s
-def burst(d,fc):
-    n=int(sr*d*6); t=np.arange(n)/sr; return hp(rng.standard_normal(n),fc)*np.exp(-t/d)
-# fisura: chasquidos que se aceleran
-for k in range(26):
-    t=0.12+0.60*(k/26)**0.75+rng.uniform(0,.012)
-    add(burst(rng.uniform(.0015,.004),2500),t,rng.uniform(-.4,.4),.10+.20*k/26)
-    if k%3==0: add(shard(rng.uniform(4000,7500),.02),t,rng.uniform(-.5,.5),.04)
-# rotura de cada corte (el central primero y más fuerte; tirón y apertura)
-for t0,g in [(0.74,1.0),(0.90,.42),(0.94,.42),(1.06,.32),(1.10,.32)]:
-    for dt,k in [(0,.55),(0.17,1.0)]:
-        add(burst(.010,1200),t0+dt,0,.75*g*k); add(burst(.07,3500),t0+dt,0,.30*g*k)
-        n=int(sr*.25); t=np.arange(n)/sr
-        add(np.sin(2*np.pi*(70*t+30*np.exp(-t*30)/-30))*np.exp(-t/.05),t0+dt,0,.55*g*k)
-        for _ in range(int(34*g*k)+4):
-            add(shard(rng.uniform(1800,7000),rng.uniform(.02,.09)),t0+dt+rng.exponential(.05),rng.uniform(-.8,.8),rng.uniform(.03,.11)*(.5+.5*g))
-# trocitos que caen
-for _ in range(95):
-    t=1.05+rng.exponential(.38)
-    if t<3.2: add(shard(rng.uniform(3000,9500),rng.uniform(.015,.06)),t,rng.uniform(-.9,.9),.075*np.exp(-(t-1.05)/.7)*rng.uniform(.4,1))
-# brillo suave con el destello y con el nombre
-for t0,g in [(2.0,.05),(3.25,.05)]:
-    for f in (1318,1976,2637,3951): add(shard(f,.45),t0+rng.uniform(0,.06),rng.uniform(-.4,.4),g)
-# sala corta
-ir=rng.standard_normal((int(sr*.7),2))*np.exp(-np.arange(int(sr*.7))/sr/.16)[:,None]
-L=N+len(ir); wet=np.stack([np.fft.irfft(np.fft.rfft(out[:,c],L)*np.fft.rfft(ir[:,c],L),L)[:N] for c in (0,1)],1)
-wet*=np.abs(out).max()/np.abs(wet).max(); x=out+.16*wet
-x=np.tanh(x/np.abs(x).max()*2.0); x*=.80/np.abs(x).max()
-f=int(sr*.35); x[-f:]*=np.linspace(1,0,f)[:,None]
-w=wave.open('/home/claude/preview/glass.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr); w.writeframes((x*32767).astype('<i2').tobytes()); w.close()
-for a in np.arange(0,4.7,.2): print(f"{a:.1f}:{np.sqrt((x[int(a*sr):int((a+.2)*sr)]**2).mean()):.3f}",end=' ')
+"""Rover · sonido de la entrada: succión, boom sónico doble y retumbo. Sin campanas ni vidrio."""
+import numpy as np, wave
+from scipy.signal import butter, sosfilt, fftconvolve
+SR=48000; N=int(SR*4.9); t=np.arange(N)/SR; r=np.random.default_rng(3); B=1.25
+def bp(x,lo,hi,o=2): return sosfilt(butter(o,[lo,hi],'band',fs=SR,output='sos'),x)
+def lp(x,f,o=2): return sosfilt(butter(o,f,'low',fs=SR,output='sos'),x)
+def hp(x,f,o=2): return sosfilt(butter(o,f,'high',fs=SR,output='sos'),x)
+n=lambda: r.standard_normal(N)
+at=lambda x,s: np.concatenate([np.zeros(int(s*SR)),x])[:N]
+c=np.maximum(t,0)
+# viento del espacio
+amb=lp(n(),240,2)*np.minimum(1,t/.6)*np.exp(-np.maximum(0,t-1.1)*6)*.9
+# succión: ruido que sube y se corta en seco 40 ms antes
+s=np.clip((t-.35)/(B-.04-.35),0,1); gate=(t<B-.04)*1.; suck=np.zeros(N)
+for lo,hi,p in ((90,300,2.2),(300,900,3.2),(900,2600,5)): suck+=bp(n(),lo,hi)*s**p*gate
+suck+=.4*np.sin(2*np.pi*np.cumsum(45+75*s**3)/SR)*s**2.5*gate
+def bang(k,f0,f1,dec):
+    ph=2*np.pi*np.cumsum(f1+(f0-f1)*np.exp(-c*k))/SR
+    body=np.tanh(3.2*np.sin(ph)*np.exp(-c*dec))                    # grave saturado: se oye también en altavoz de teléfono
+    crack=lp(n(),3800,3)*np.exp(-c*55)*1.7                          # golpe seco de presión
+    air=bp(n(),120,900)*np.exp(-c*9)*1.5
+    low=lp(n(),160,3)*np.exp(-c*3.2)*4
+    mid=bp(np.tanh(6*np.sin(ph)*np.exp(-c*dec))+.0,150,900)*2.2   # armónicos: el cuerpo que sí reproduce un teléfono
+    return body*.8+crack*1.5+air*1.7+low*.6+mid
+b=at(bang(16,170,38,3.4),B)+.62*at(bang(18,140,42,4.2),B+.105)      # el doble golpe del boom sónico
+# desgarro grave que acompaña a la grieta
+tear=bp(n(),180,1500)*np.repeat(r.random(N//240+1)**3,240)[:N]*np.exp(-np.maximum(0,t-B)*5)*(t>B)*1.6
+# retumbo largo que rebota
+ir=lp(r.standard_normal(int(SR*2.6)),520,2)*np.exp(-np.arange(int(SR*2.6))/SR*2.1); ir/=np.sqrt((ir**2).sum())
+rum=fftconvolve(b,ir)[:N]*.55
+# la marca se condensa: soplo grave y golpe blando
+w=np.clip(1-np.abs(t-2.72)/.55,0,1)**2; whoosh=bp(n(),110,700)*w*.8
+th=at(np.tanh(2*np.sin(2*np.pi*np.cumsum(44+60*np.exp(-c*20))/SR)*np.exp(-c*6))*.55+lp(n(),500)*np.exp(-c*14)*.8,2.93)
+x=.10*amb+.30*suck+b+tear*.9+rum+whoosh*.35+th
+x=hp(x,28); x=lp(x,5200,2)
+x=np.tanh(x/np.max(np.abs(x))*2.6); x*=np.clip((4.9-t)/.9,0,1)
+d=int(.011*SR); L=x; R=.8*x+.2*np.concatenate([np.zeros(d),x])[:N]
+y=np.stack([L,R],1); y=y/np.abs(y).max()*.93
+with wave.open('boom.wav','wb') as f: f.setnchannels(2); f.setsampwidth(2); f.setframerate(SR); f.writeframes((y*32767).astype('<i2').tobytes())
+e=lambda a,b:20*np.log10(np.sqrt((x[int(a*SR):int(b*SR)]**2).mean())+1e-9)
+print([round(e(i/4,i/4+.25),1) for i in range(19)])
+S=np.abs(np.fft.rfft(x[int(1.25*SR):int(2*SR)]))**2; F=np.fft.rfftfreq(int(2*SR)-int(1.25*SR),1/SR); print({k:round(100*S[(F>=a)&(F<b)].sum()/S.sum(),1) for k,a,b in (('<100',0,100),('100-400',100,400),('400-2k',400,2000),('>2k',2000,24000))})

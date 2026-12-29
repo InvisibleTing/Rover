@@ -52,9 +52,9 @@ sealed class Version(
 }
 
 val currentVersion: Version = Version.Stable(
-    versionMajor = 0,
-    versionMinor = 9,
-    versionPatch = 1,
+    versionMajor = 1,
+    versionMinor = 0,
+    versionPatch = 0,
 )
 
 val keystorePropertiesFile: File = rootProject.file("keystore.properties")

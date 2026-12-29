@@ -1,8 +1,12 @@
 package com.junkfood.seal.ui.page.accounts
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.Tune
+import com.junkfood.seal.ui.rover.RoverHeader
+import com.junkfood.seal.ui.rover.RoverLine
+import com.junkfood.seal.ui.rover.RoverSky
+import com.junkfood.seal.ui.rover.RoverSwitchRow
+import com.junkfood.seal.ui.rover.SiteShard
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,25 +14,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddLink
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Cookie
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.junkfood.seal.ui.rover.RoverSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -38,11 +32,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -103,172 +95,76 @@ fun AccountsPage(
         onOpenLogin()
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.rover_accounts_title),
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                },
-                actions = {
+    RoverSky(veil = 0.30f) {
+        LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                RoverHeader(stringResource(R.string.rover_tab_accounts)) {
                     IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Outlined.Settings, stringResource(R.string.settings))
+                        Icon(Icons.Outlined.Tune, stringResource(R.string.settings))
                     }
                 }
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize(),
-        ) {
-            item {
-                Text(
-                    text = stringResource(R.string.rover_accounts_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-                )
-            }
-            item {
-                Surface(
-                    onClick = {
-                        cookiesEnabled = !cookiesEnabled
-                        COOKIES.updateBoolean(cookiesEnabled)
-                    },
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Outlined.Cookie, null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = stringResource(R.string.rover_accounts_use),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 16.dp)
-                        )
-                        Switch(checked = cookiesEnabled, onCheckedChange = null)
-                    }
-                }
-            }
-            items(RoverSites.accountSites.chunked(2)) { pair ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    pair.forEach { site ->
-                        SiteCard(
-                            modifier = Modifier.weight(1f),
-                            site = site,
-                            connected = RoverSites.isConnected(site, siteCookies),
-                            onClick = { openLogin(site) }
-                        )
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-            item {
-                Surface(
-                    onClick = onOpenAdvanced,
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(20.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Outlined.AddLink, null)
-                        Column(Modifier.padding(start = 16.dp)) {
-                            Text(
-                                stringResource(R.string.rover_other_site),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                stringResource(R.string.rover_advanced_cookies),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-            item { Spacer(Modifier.height(24.dp)) }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SiteCard(
-    modifier: Modifier = Modifier,
-    site: RoverSite,
-    connected: Boolean,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(site.color.copy(alpha = 0.22f)),
-                    contentAlignment = Alignment.Center
-                ) {
+                Column(Modifier.padding(horizontal = 22.dp)) {
                     Text(
-                        text = site.name.take(1),
-                        color = site.color,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
+                        text = stringResource(R.string.rover_accounts_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 16.dp)
+                    )
+                    RoverSwitchRow(
+                        stringResource(R.string.rover_accounts_use), cookiesEnabled, {
+                            cookiesEnabled = it
+                            COOKIES.updateBoolean(it)
+                        }, strong = true
+                    )
+                    RoverLine()
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
+            items(RoverSites.accountSites) { site ->
+                SiteRow(site, RoverSites.isConnected(site, siteCookies)) { openLogin(site) }
+            }
+            item {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenAdvanced)
+                        .padding(horizontal = 22.dp, vertical = 16.dp)
+                ) {
+                    Text(stringResource(R.string.rover_other_site), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.rover_advanced_cookies),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                if (connected) Icon(
-                    Icons.Outlined.CheckCircle, null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                Spacer(Modifier.height(28.dp))
             }
-            Text(
-                text = site.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 12.dp)
-            )
-            Text(
-                text = stringResource(if (connected) R.string.rover_connected else R.string.rover_not_connected),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (connected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
 
+@Composable
+private fun SiteRow(site: RoverSite, connected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 22.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(58.dp)) {
+            SiteShard(site.color.copy(alpha = if (connected) 1f else 0.4f))
+            Text(
+                text = site.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = if (connected) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f).padding(horizontal = 16.dp)
+            )
+            Text(
+                stringResource(if (connected) R.string.rover_connected else R.string.rover_connect),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (connected) scheme.primary else scheme.onSurfaceVariant
+            )
+        }
+        RoverLine()
+    }
+}

@@ -32,7 +32,6 @@ fun LargeTopAppBar(
         actions = actions,
         scrollBehavior = scrollBehavior,
     )
-
 }
 
 private val path = Path().apply {

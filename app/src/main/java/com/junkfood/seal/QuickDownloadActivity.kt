@@ -129,6 +129,7 @@ class QuickDownloadActivity : ComponentActivity() {
                         useDialog = useDialog,
                         showDialog = showDialog,
                         isQuickDownload = true,
+                        url = url,
                         onDownloadConfirm = {
                             onDownloadStarted(PreferenceUtil.getValue(CUSTOM_COMMAND))
                         },

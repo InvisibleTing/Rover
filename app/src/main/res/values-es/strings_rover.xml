@@ -96,7 +96,7 @@
     <string name="rover_library_all">Todo</string>
     <string name="rover_theme_day">Modo día</string>
     <string name="rover_theme_night">Modo noche</string>
-    <string name="rover_intro_tagline">DESCARGA LO QUE VES</string>
+    <string name="rover_intro_tagline">Descarga lo que ves</string>
     <string name="rover_intro_sound_title">Sonido de entrada</string>
     <string name="rover_intro_sound_desc">Vidrio que se rompe con la grieta. No suena si el teléfono está en silencio o vibración.</string>
     <string name="rover_queue_title">Descargas</string>
@@ -158,4 +158,40 @@
     <string name="rover_err_outdated_desc">Rover no entendió la página. Suele arreglarse actualizando yt-dlp en Ajustes → General.</string>
     <string name="rover_err_unknown">No se pudo descargar</string>
     <string name="rover_err_unknown_desc">Reintenta. Si vuelve a fallar, copia el informe para revisar qué pasó.</string>
+    <string name="rover_rift_title">Toca la grieta</string>
+    <string name="rover_rift_hint">Trae el video del enlace que copiaste</string>
+    <string name="rover_rift_ready">%1$s listo para descargar</string>
+    <string name="rover_rift_many">%1$d enlaces listos para descargar</string>
+    <string name="rover_rift_copied">Lo copiaste. Toca la grieta para bajarlo</string>
+    <string name="rover_rift_tap">Toca la grieta para bajarlo</string>
+    <string name="rover_rift_empty">Copia primero el enlace de un video</string>
+    <string name="rover_type_link">O escribe un enlace</string>
+    <string name="rover_no_repeats">Sin repetidos</string>
+    <string name="rover_connect">Conectar</string>
+    <string name="rover_sheet_title">¿Cómo lo bajo?</string>
+    <string name="rover_kind_video">Imagen y sonido</string>
+    <string name="rover_kind_audio">Solo el sonido</string>
+    <string name="rover_quality">Calidad</string>
+    <string name="rover_convert_audio">Convertir a</string>
+    <string name="rover_pick_format">Elegir el formato de una lista</string>
+    <string name="rover_use_command">Usar un comando de yt-dlp</string>
+    <string name="rover_more_options">Más opciones</string>
+    <string name="rover_less_options">Menos opciones</string>
+    <string name="rover_videos">Videos</string>
+    <string name="rover_audios">Audios</string>
+    <string name="rover_latest">Lo último que bajaste</string>
+    <string name="rover_cell_detail">%1$s, %2$s</string>
+    <string name="rover_library_empty">Aquí vivirán tus descargas</string>
+    <string name="rover_library_empty_hint">Copia el enlace de un video y toca la grieta en Explorar.</string>
+    <string name="rover_library_none">Nada con este filtro</string>
+    <plurals name="rover_count_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="many">%d videos</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <plurals name="rover_count_audios">
+        <item quantity="one">%d audio</item>
+        <item quantity="many">%d audios</item>
+        <item quantity="other">%d audios</item>
+    </plurals>
 </resources>

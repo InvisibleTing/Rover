@@ -7,7 +7,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -18,18 +17,23 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextMeasurer
@@ -39,6 +43,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.em
 import com.junkfood.seal.R
+import com.junkfood.seal.ui.rover.RiftColors
+import com.junkfood.seal.ui.rover.RiftSpot
+import com.junkfood.seal.ui.rover.RoverMark
+import com.junkfood.seal.ui.rover.drawRift
+import com.junkfood.seal.ui.rover.riftColors
+import com.junkfood.seal.ui.rover.skyFilter
+import com.junkfood.seal.ui.theme.RoverSans
 import com.junkfood.seal.ui.theme.RoverSerif
 import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.PreferenceUtil.updateBoolean
@@ -47,18 +58,20 @@ import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 
 /*
- * Rover · animación de entrada (4,7 s, toque para saltar):
- * 1. una fisura quebrada cruza la pantalla de arriba abajo; 2. se rompe en cinco cortes afilados
- * (dos arriba, el grande en medio, dos abajo) con sonido de vidrio; 3. destello con rayos;
- * 4. las partículas forman la marca de cinco cortes; 5. aparece ROVER.
- * La vista previa (tools/intro_preview.html) usa la misma matemática.
+ * Rover · animación de entrada (4,9 s, toque para saltar):
+ * 1. un cielo estrellado entre nebulosas doradas; la luz se junta en un punto; 2. boom sónico: el espacio se rasga a
+ * pantalla completa y dos ondas de choque deforman la nebulosa; 3. la grieta se condensa en la marca; 4. el nombre;
+ * 5. la marca vuela a su lugar en la portada, donde es el botón de descargar.
+ * La vista previa (tools/intro_preview.html) usa la misma matemática. Sonido: tools/intro_sound.py.
  */
 
 const val ROVER_INTRO = "rover_intro_animation"
@@ -76,20 +89,25 @@ var roverIntroSoundEnabled: Boolean
         ROVER_INTRO_SOUND.updateBoolean(value)
     }
 
-private const val TOTAL = 4.7f
-private const val PI_F = PI.toFloat()
-private const val MARK_W = 0.86f
+private const val TOTAL = 4.9f
+private const val BOOM = 1.25f
+
+/** Desde aquí la marca se dibuja aparte y vuela a la portada mientras el cielo se desvanece. */
+private const val LAND = 4.35f
 
 private val Night = Color(0xFF050506)
 private val GoldWhite = Color(0xFFFFF6E6)
 private val GoldLight = Color(0xFFF6E3C6)
 private val Gold = Color(0xFFD9B98A)
 private val GoldDeep = Color(0xFF9A7442)
+private val Ember = Color(0xFFFFAA46)
+private val Shadow = Color(0xFF261C10)
 
 private fun clamp01(x: Float) = x.coerceIn(0f, 1f)
 private fun Color.a(alpha: Float) = copy(alpha = clamp01(alpha))
 private fun seg(t: Float, a: Float, b: Float) = clamp01((t - a) / (b - a))
 private fun easeOut(x: Float) = 1f - (1f - x).pow(3)
+private fun easeIn(x: Float) = x * x * x
 private fun easeInOut(x: Float) =
     if (x < 0.5f) 4f * x * x * x else 1f - (-2f * x + 2f).pow(3) / 2f
 
@@ -105,161 +123,71 @@ private class Lcg(seed: Long) {
     }
 }
 
-/**
- * Un corte de la marca. c = centro, hh = medio alto, b = medio ancho del cuerpo (altura total = 1).
- * left/right = púas de cada lado, en pares: posición (-1..1) y largo.
- */
-private class Cut(
-    val c: Float, val hh: Float, val b: Float, val left: FloatArray, val right: FloatArray
-) {
-    val reach: Float =
-        max(left.filterIndexed { i, _ -> i % 2 == 1 }.max(), right.filterIndexed { i, _ -> i % 2 == 1 }.max())
-}
-
-private val Cuts = listOf(
-    Cut(-0.405f, 0.074f, 0.019f,
-        floatArrayOf(-0.42f, 0.034f, 0.10f, 0.088f, 0.55f, 0.030f),
-        floatArrayOf(-0.15f, 0.074f, 0.34f, 0.036f)),
-    Cut(-0.232f, 0.079f, 0.025f,
-        floatArrayOf(-0.50f, 0.040f, -0.02f, 0.150f, 0.40f, 0.062f),
-        floatArrayOf(-0.30f, 0.050f, 0.14f, 0.132f, 0.62f, 0.036f)),
-    Cut(0f, 0.134f, 0.043f,
-        floatArrayOf(-0.62f, 0.050f, -0.24f, 0.110f, 0.03f, 0.300f, 0.36f, 0.092f, 0.70f, 0.040f),
-        floatArrayOf(-0.46f, 0.072f, -0.05f, 0.285f, 0.22f, 0.125f, 0.58f, 0.052f)),
-    Cut(0.232f, 0.079f, 0.025f,
-        floatArrayOf(-0.60f, 0.034f, -0.12f, 0.126f, 0.34f, 0.052f),
-        floatArrayOf(-0.36f, 0.058f, 0.04f, 0.155f, 0.48f, 0.042f)),
-    Cut(0.405f, 0.074f, 0.019f,
-        floatArrayOf(-0.30f, 0.036f, 0.12f, 0.076f),
-        floatArrayOf(-0.52f, 0.028f, -0.08f, 0.090f, 0.44f, 0.032f)),
-)
-private val CutStart = floatArrayOf(1.06f, 0.90f, 0.74f, 0.94f, 1.10f)
-
-/** Un lado del corte, de arriba abajo: púas finas y valles en ángulo. */
-private fun side(cut: Cut, list: FloatArray, dir: Float, open: Float): List<Offset> {
-    val pts = ArrayList<Offset>()
-    fun add(x: Float, y: Float) { pts += Offset(dir * x * open, cut.c + y * cut.hh) }
-    fun body(y: Float) = cut.b * (1f - abs(y)).coerceAtLeast(0f).pow(0.6f)
-    val n = list.size / 2
-    add(0f, -1f)
-    for (i in 0 until n) {
-        val y = list[i * 2]
-        val len = list[i * 2 + 1]
-        val prev = if (i > 0) list[i * 2 - 2] else -1f
-        val next = if (i < n - 1) list[i * 2 + 2] else 1f
-        val y0 = y - min(0.16f, (y - prev) * 0.45f)
-        val y1 = y + min(0.16f, (next - y) * 0.45f)
-        val base = body(y)
-        val tip = base + (len - base) * open.pow(1.6f) // las púas se estiran al final
-        val neck = base + (tip - base) * 0.26f
-        add(body(y0), y0)
-        add(neck, y0 + (y - y0) * 0.66f)
-        add(tip * 1.12f, y)
-        add(neck, y1 - (y1 - y) * 0.66f)
-        add(body(y1), y1)
-    }
-    add(0f, 1f)
-    return pts
-}
-
-private fun outline(cut: Cut, open: Float) =
-    side(cut, cut.left, -1f, open) + side(cut, cut.right, 1f, open).asReversed()
-
-private fun Path.addCut(cut: Cut, cx: Float, cy: Float, w: Float, h: Float, open: Float) {
-    val tall = 0.55f + 0.45f * open
-    outline(cut, open).forEachIndexed { i, p ->
-        val x = cx + p.x * w
-        val y = cy + (cut.c + (p.y - cut.c) * tall) * h
-        if (i == 0) moveTo(x, y) else lineTo(x, y)
-    }
-    close()
-}
-
-private fun inside(poly: List<Offset>, x: Float, y: Float): Boolean {
-    var hit = false
-    var j = poly.size - 1
-    for (i in poly.indices) {
-        val a = poly[i]
-        val b = poly[j]
-        if ((a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) hit = !hit
-        j = i
-    }
-    return hit
-}
-
 private class IntroModel {
-    val dots: List<FloatArray>
     val sky: List<FloatArray>
     val rays: List<FloatArray>
-    val kids: List<FloatArray>
-    val fissure: List<Offset>
+    val shards: List<FloatArray>
     val branches: List<Pair<List<Offset>, Float>>
+    val motes: List<FloatArray>
 
     init {
-        val polys = Cuts.map { outline(it, 1f) }
-        val r0 = Lcg(77)
-        val d = ArrayList<FloatArray>()
-        var guard = 0
-        while (d.size < 900 && guard++ < 90000) {
-            val x = (r0.next() * 2 - 1) * 0.31f
-            val y = r0.next() - 0.5f
-            if (polys.any { inside(it, x, y) }) d += floatArrayOf(x, y, r0.next(), r0.next(), r0.next())
-        }
-        dots = d
         val r1 = Lcg(5)
-        sky = List(80) { floatArrayOf(r1.next(), r1.next(), 0.4f + r1.next(), r1.next() * 6.28f, 0.6f + r1.next() * 1.6f) }
+        sky = List(120) {
+            floatArrayOf(r1.next(), r1.next(), 0.35f + r1.next() * r1.next() * 1.5f, r1.next() * 6.28f, 0.6f + r1.next() * 1.6f)
+        }
         val r2 = Lcg(9)
-        rays = List(56) { floatArrayOf(r2.next() * 6.283f, 0.35f + r2.next() * 0.75f, 0.5f + r2.next()) }
-        val r3 = Lcg(21)
-        kids = List(14) { floatArrayOf(r3.next() * 6.283f, 0.35f + r3.next() * 0.6f, 0.5f + r3.next(), r3.next() * 6.28f) }
-        val r4 = Lcg(314)
-        fissure = List(47) { i -> Offset((r4.next() * 2 - 1) * 0.016f * (if (i % 2 == 1) 1f else 0.4f), i / 46f - 0.5f) }
+        rays = List(44) { floatArrayOf(r2.next() * 6.283f, 0.35f + r2.next() * 0.9f, 0.4f + r2.next()) }
+        val r3 = Lcg(431)
+        shards = List(30) {
+            floatArrayOf(
+                if (r3.next() < 0.5f) -1f else 1f, (r3.next() - 0.5f) * 0.9f, 0.10f + r3.next() * 0.62f,
+                (r3.next() * 2 - 1) * 0.35f, 0.012f + 0.030f * r3.next() * r3.next(), r3.next() * 6.28f,
+                (r3.next() * 2 - 1) * 5f, r3.next()
+            )
+        }
         val r5 = Lcg(808)
-        branches = List(22) { k ->
-            var y = (r5.next() - 0.5f) * 0.92f
+        branches = List(16) { k ->
+            var y = (r5.next() - 0.5f) * 0.86f
             var x = 0f
             val dir = if (k % 2 == 1) 1f else -1f
             val line = arrayListOf(Offset(0f, y))
             repeat(3 + floor(r5.next() * 4).toInt()) {
-                x += dir * (0.02f + r5.next() * 0.06f)
-                y += (r5.next() * 2 - 1) * 0.022f
+                x += dir * (0.02f + r5.next() * 0.05f)
+                y += (r5.next() * 2 - 1) * 0.02f
                 line += Offset(x, y)
             }
             line to r5.next()
         }
+        val r6 = Lcg(66)
+        motes = List(70) {
+            floatArrayOf(r6.next() * 6.283f, 0.15f + r6.next() * 0.9f, r6.next(), 0.5f + r6.next(), r6.next())
+        }
     }
 }
+
+private class Sky(val far: ImageBitmap, val near: ImageBitmap, val filter: ColorFilter?)
 
 private fun DrawScope.sparkle(x: Float, y: Float, r: Float, col: Color, a: Float) {
     if (a <= 0.01f || r <= 0f) return
     val c = Offset(x, y)
-    drawCircle(Brush.radialGradient(listOf(col.a(a * 0.5f), col.a(0f)), c, r * 3f), r * 3f, c)
-    val k = r * 0.28f
-    val l = r * 1.7f
+    drawCircle(col.a(a * 0.07f), r * 2.8f, c)
+    drawCircle(col.a(a * 0.16f), r * 1.4f, c)
+    val k = r * 0.22f
+    val l = r * 1.9f
     drawPath(Path().apply {
         moveTo(x, y - l); lineTo(x + k, y - k); lineTo(x + l, y); lineTo(x + k, y + k)
         lineTo(x, y + l); lineTo(x - k, y + k); lineTo(x - l, y); lineTo(x - k, y - k); close()
     }, col.a(a))
 }
 
-private fun DrawScope.glow(x: Float, y: Float, rx: Float, ry: Float, a: Float) {
-    if (rx < 1f || ry < 1f || a <= 0.01f) return
-    translate(x, y) {
-        scale(1f, ry / rx, Offset.Zero) {
-            drawCircle(
-                Brush.radialGradient(
-                    0f to Gold.a(0.55f * a), 0.45f to Gold.a(0.22f * a), 1f to Gold.a(0f),
-                    center = Offset.Zero, radius = rx
-                ), rx, Offset.Zero
-            )
+/** Dibuja la imagen cubriendo la pantalla, ampliada [zoom] veces y centrada. Con decimales: así no tiembla. */
+private fun DrawScope.cover(img: ImageBitmap, zoom: Float, dx: Float, dy: Float, alpha: Float, filter: ColorFilter?) {
+    val s = max(size.width / img.width, size.height / img.height) * zoom
+    translate(size.width / 2 + dx, size.height / 2 + dy) {
+        scale(s, s, Offset.Zero) {
+            drawImage(img, Offset(-img.width / 2f, -img.height / 2f), alpha = clamp01(alpha), colorFilter = filter)
         }
     }
-}
-
-private fun DrawScope.cutGlow(cut: Cut, cx: Float, cy: Float, w: Float, h: Float, open: Float, a: Float) {
-    val y = cy + cut.c * h
-    glow(cx, y, (cut.b * 2.6f + 0.03f) * w * open, cut.hh * 1.25f * h, a)
-    glow(cx, y, cut.reach * 1.15f * w * open, cut.hh * 0.45f * h, a * 0.8f)
 }
 
 /** Sonido de la entrada. Sigue el volumen del sistema: en silencio o vibración no suena. */
@@ -295,6 +223,10 @@ fun RoverIntro(onFinished: () -> Unit) {
     val sound = remember { IntroSound() }
     val measurer = rememberTextMeasurer()
     val tagline = stringResource(R.string.rover_intro_tagline)
+    val sky = Sky(
+        ImageBitmap.imageResource(R.drawable.rover_nebula), ImageBitmap.imageResource(R.drawable.rover_mist), skyFilter()
+    )
+    val colors = riftColors()
 
     DisposableEffect(Unit) { onDispose { sound.release() } }
     LaunchedEffect(Unit) {
@@ -309,217 +241,260 @@ fun RoverIntro(onFinished: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = 1f - seg(time.value, 4.35f, TOTAL) }
-            .background(Night)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onFinished
             )
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) { drawIntro(time.value, model, measurer, tagline) }
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = 1f - easeInOut(seg(time.value, LAND, TOTAL - 0.05f)) }
+        ) { drawIntro(time.value, model, sky, measurer, tagline) }
+        Canvas(Modifier.fillMaxSize()) { drawLanding(time.value, colors) }
     }
+}
+
+/** Medidas comunes: la marca formada queda en [markCenter] con alto [mark]. */
+private val DrawScope.unit get() = min(size.width, size.height * 0.6f)
+private val DrawScope.mark get() = unit * 0.86f
+private val DrawScope.markCenter get() = Offset(size.width / 2, size.height * 0.44f - unit * 0.10f)
+
+private fun DrawScope.drawLanding(t: Float, colors: RiftColors) {
+    if (t < LAND) return
+    val spot = RiftSpot.center
+    val k = easeInOut(seg(t, LAND, TOTAL - 0.08f))
+    if (spot == null || RiftSpot.height <= 0f) {
+        return drawRift(markCenter, mark, colors, 1f) { 1f - k }
+    }
+    drawRift(
+        Offset(markCenter.x + (spot.x - markCenter.x) * k, markCenter.y + (spot.y - markCenter.y) * k),
+        mark + (RiftSpot.height - mark) * k, colors
+    )
+}
+
+/** Se rasga desde el centro hacia los extremos, de un golpe y con un rebote corto. */
+private fun gap(y: Float, t: Float): Float {
+    val q = clamp01((t - BOOM - abs(y) * 2 * 0.20f) / 0.30f)
+    return if (q <= 0f) 0f else easeOut(q) * (1f + 0.10f * sin(q * PI.toFloat()))
 }
 
 @OptIn(ExperimentalTextApi::class)
-private fun DrawScope.drawIntro(t0: Float, m: IntroModel, measurer: TextMeasurer, tagline: String) {
-    val t = t0 - 0.5f // del destello en adelante
+private fun DrawScope.drawIntro(t: Float, m: IntroModel, sky: Sky, measurer: TextMeasurer, tagline: String) {
     val w = size.width
     val h = size.height
-    val u = min(w, h * 0.6f)
+    val u = unit
     val cx = w / 2
-    val cy = h * 0.44f
-    drawRect(
-        Brush.radialGradient(
-            listOf(Color(60, 44, 20).a(0.85f), Color.Transparent), Offset(cx, cy), max(w, h) * 0.7f
-        )
-    )
+    val big = h * 1.02f
+    val heart = Offset(cx, h * 0.5f + RoverMark.HEART * big) // de donde sale el estallido
+    val after = max(0f, t - BOOM)
+    val open = after > 0f
+    val suck = if (open) 0f else easeIn(seg(t, 0.70f, BOOM))
+    val punch = if (open) exp(-after * 4.2f) else 0f
+    val quake = if (open) exp(-after * 5f) * u * 0.030f else 0f
 
-    val skyA = seg(t0, 0.05f, 0.9f)
-    for (q in m.sky) {
-        val tw = 0.5f + 0.5f * sin(t0 * q[4] * 2 + q[3])
-        sparkle(q[0] * w, q[1] * h, q[2] * u * 0.0045f, GoldLight, skyA * tw * 0.7f)
-    }
+    drawRect(Night)
+    translate(sin(t * 97) * quake, cos(t * 83) * quake) {
+        // 1. la nebulosa: dos capas a distinta velocidad
+        val seen = easeOut(seg(t, 0f, 0.7f))
+        val zoom = 1.10f + 0.035f * t - 0.05f * suck + 0.16f * punch
+        val drift = -t * u * 0.006f
+        cover(sky.far, zoom, 0f, drift, seen, sky.filter)
+        cover(
+            sky.near, 1.22f + 0.075f * t - 0.10f * suck + 0.34f * punch,
+            sin(t * 0.5f) * u * 0.02f, -t * u * 0.020f, seen * 0.75f, sky.filter
+        )
+        if (suck > 0f) drawRect(Color.Black.a(0.55f * suck), Offset(-u * 0.1f, -u * 0.1f), Size(w + u * 0.2f, h + u * 0.2f))
 
-    val close = easeInOut(seg(t0, 1.80f, 2.04f))
-    if (close < 1f) {
-        val quake = bell(t0, 0.72f, 0.80f, 1.25f) * u * 0.012f
-        translate(sin(t0 * 97) * quake, cos(t0 * 83) * quake) { drawCrack(t0, close, m, u, cx) }
-    }
-
-    // 3. destello con rayos
-    val flash = bell(t, 1.38f, 1.55f, 2.0f)
-    if (flash > 0f) {
-        for (ray in m.rays) {
-            val len = u * ray[1] * (0.3f + flash)
-            drawLine(
-                GoldLight.a(0.55f * flash * ray[2] / 1.5f), Offset(cx, cy),
-                Offset(cx + cos(ray[0]) * len, cy + sin(ray[0]) * len), strokeWidth = u * 0.004f * ray[2]
-            )
-        }
-        drawRect(
-            Brush.radialGradient(
-                0f to GoldWhite.a(flash), 0.3f to Gold.a(0.6f * flash), 1f to GoldDeep.a(0f),
-                center = Offset(cx, cy), radius = u * 0.6f * (0.4f + flash)
-            )
-        )
-    }
-
-    // 4. las partículas forman la marca
-    val mark = u * 0.80f
-    val by = cy - u * 0.10f * easeInOut(seg(t, 2.85f, 3.5f))
-    val form = seg(t, 1.5f, 2.55f)
-    val solid = easeOut(seg(t, 2.3f, 2.85f))
-    if (form > 0f && solid < 1f) for (d in m.dots) {
-        val k = easeInOut(clamp01((form - d[2] * 0.25f) / 0.75f))
-        val ang = d[3] * 6.283f
-        val far = u * (0.25f + 0.45f * d[4]) * (1 - k) * min(1f, form * 4f)
-        val x = (cx + cos(ang) * far) * (1 - k) + (cx + d[0] * mark * MARK_W) * k
-        val y = (cy + sin(ang) * far) * (1 - k) + (by + d[1] * mark) * k
-        drawCircle(
-            (if (d[4] > 0.7f) GoldWhite else Gold).a((0.35f + 0.65f * d[4]) * (1 - solid) * min(1f, form * 3f)),
-            u * 0.0028f * (0.6f + d[2]), Offset(x, y)
-        )
-    }
-    val ring = easeOut(seg(t, 2.2f, 3.0f))
-    if (ring > 0f) {
-        val rr = mark * 0.56f
-        drawArc(
-            GoldLight.a(0.4f * ring), -171f, 342f * ring, false,
-            Offset(cx - rr, by - rr), Size(rr * 2, rr * 2), style = Stroke(u * 0.0016f)
-        )
-        val sa = -PI_F * 0.95f + PI_F * 1.9f * ring
-        sparkle(cx + cos(sa) * rr, by + sin(sa) * rr, u * 0.012f, GoldWhite, ring)
-        sparkle(cx + cos(-2.2f) * rr, by + sin(-2.2f) * rr, u * 0.008f, GoldLight, ring * 0.8f)
-    }
-    if (solid > 0f) {
-        val pulse = 1 + 0.04f * sin((t - 2.3f) * 7) * (1 - seg(t, 2.9f, 3.4f))
-        val mh = mark * (0.94f + 0.06f * solid) * pulse
-        for (cut in Cuts) cutGlow(cut, cx, by, mh * MARK_W, mh, 1f, 0.9f * solid)
-        val p = Path().apply { for (cut in Cuts) addCut(cut, cx, by, mh * MARK_W, mh, 1f) }
-        drawPath(
-            p, Brush.linearGradient(
-                0f to GoldDeep.a(solid), 0.45f to GoldWhite.a(solid), 1f to GoldDeep.a(solid),
-                start = Offset(cx - mark * 0.3f, by - mark * 0.5f), end = Offset(cx + mark * 0.3f, by + mark * 0.5f)
-            )
-        )
-    }
-    val fly = seg(t, 2.75f, 4.0f)
-    if (fly > 0f) for (kd in m.kids) {
-        val dist = easeOut(fly) * u * kd[1]
-        val tw = 0.6f + 0.4f * abs(cos(t * 9 + kd[3]))
-        sparkle(
-            cx + cos(kd[0]) * dist, by + sin(kd[0]) * dist - fly * u * 0.12f,
-            u * 0.010f * kd[2] * tw, GoldWhite, min(1f, fly * 3) * (1 - fly * 0.7f)
-        )
-    }
-
-    // 5. el nombre se descubre de izquierda a derecha, con un brillo que lo recorre
-    val name = seg(t, 2.7f, 3.45f)
-    if (name > 0f) {
-        val fs = u * 0.17f
-        val lay = measurer.measure(
-            "ROVER",
-            TextStyle(
-                fontFamily = RoverSerif, fontWeight = FontWeight.Bold, fontSize = fs.toSp(),
-                letterSpacing = 0.12.em, shadow = Shadow(Gold.a(0.7f), Offset.Zero, u * 0.033f)
-            )
-        )
-        val tw = lay.size.width - fs * 0.12f // sin el espacio después de la última letra
-        val left = cx - tw / 2
-        val ty = by + mark * 0.5f + u * 0.24f
-        val top = ty - lay.firstBaseline
-        val sh = -0.4f + 1.8f * seg(t, 3.1f, 3.85f)
-        clipRect(left - fs * 0.2f, ty - fs * 1.3f, left - fs * 0.2f + (tw + fs * 0.4f) * easeInOut(name), ty + fs * 0.45f) {
-            drawText(
-                lay, topLeft = Offset(left, top), brush = Brush.linearGradient(
-                    0f to GoldDeep,
-                    clamp01(sh - 0.14f) to Gold,
-                    clamp01(sh) to GoldWhite,
-                    clamp01(sh + 0.14f) to Gold,
-                    1f to GoldDeep,
-                    start = Offset.Zero, end = Offset(tw, fs)
+        // ondas de choque: deforman la nebulosa a su paso
+        if (open) for ((delay, speed, force) in Waves) {
+            val k = after - delay
+            if (k <= 0f || k > 1f) continue
+            val r = u * speed * easeOut(k)
+            val inner = max(0f, r - u * 0.075f * (1 - k) - 2f)
+            val al = force * (1 - k).pow(1.4f)
+            val band = Path().apply {
+                fillType = PathFillType.EvenOdd
+                addOval(Rect(heart, r))
+                addOval(Rect(heart, inner))
+            }
+            clipPath(band) {
+                cover(sky.far, zoom * 1.14f, 0f, drift, al * 1.3f, sky.filter)
+                drawRect(
+                    Brush.radialGradient(
+                        clamp01(inner / r) to Gold.a(0f), clamp01((inner + (r - inner) * 0.75f) / r) to GoldLight.a(0.30f),
+                        1f to GoldWhite.a(0.75f), center = heart, radius = max(1f, r)
+                    ), alpha = clamp01(al)
                 )
-            )
+            }
+            drawCircle(GoldWhite.a(0.85f * al), r, heart, style = Stroke(u * 0.004f))
         }
-        val sub = seg(t, 3.15f, 3.6f)
-        if (sub > 0f) {
-            val ss = u * 0.030f
-            val sl = measurer.measure(
-                tagline,
-                TextStyle(fontWeight = FontWeight.SemiBold, fontSize = ss.toSp(), letterSpacing = 0.35.em, color = GoldLight)
-            )
-            drawText(
-                sl, topLeft = Offset(cx - (sl.size.width - ss * 0.35f) / 2, ty + u * 0.08f - sl.firstBaseline),
-                alpha = 0.8f * sub
-            )
+
+        // estrellas: el punto de luz las atrae y el estallido las empuja
+        val front = u * 1.9f * easeOut(clamp01(after))
+        for (s in m.sky) {
+            val x = s[0] * w
+            val y = s[1] * h
+            val d = hypot(x - heart.x, y - heart.y) + 1f
+            val nx = (x - heart.x) / d
+            val ny = (y - heart.y) / d
+            val push = if (open) clamp01((front - d) / (u * 0.25f) + 0.5f) * exp(-after * 1.6f) * u * 0.16f else 0f
+            val move = push - suck * min(d * 0.55f, u * 0.20f)
+            val a = seg(t, 0.05f + s[0] * 0.3f, 0.8f) * (0.55f + 0.45f * sin(t * s[4] * 2 + s[3]))
+            val at = Offset(x + nx * move, y + ny * move)
+            val tail = (suck * 0.10f + punch * 0.16f) * u * s[2]
+            if (tail > u * 0.006f) {
+                val end = Offset(at.x + nx * tail, at.y + ny * tail)
+                drawLine(Brush.linearGradient(listOf(GoldLight.a(0.7f * a), GoldLight.a(0f)), at, end), at, end, u * 0.0028f * s[2])
+            }
+            sparkle(at.x, at.y, s[2] * u * 0.0048f, if (s[4] > 1.7f) GoldWhite else GoldLight, a * 0.9f)
         }
+
+        // la luz se junta en un punto
+        val point = if (open) 0f else easeIn(seg(t, 0.80f, BOOM))
+        if (point > 0f) {
+            val r = u * (0.30f - 0.22f * point)
+            drawCircle(
+                Brush.radialGradient(0f to GoldWhite.a(point), 0.25f to Gold.a(0.5f * point), 1f to Gold.a(0f), center = heart, radius = r),
+                r, heart
+            )
+            val l = u * 0.55f * point
+            drawPath(Path().apply {
+                moveTo(cx, heart.y - l); lineTo(cx + u * 0.004f, heart.y)
+                lineTo(cx, heart.y + l); lineTo(cx - u * 0.004f, heart.y); close()
+            }, GoldWhite.a(0.9f * point))
+        }
+        if (open) drawTear(t, after, m, u, cx, big, heart)
     }
+    drawName(t, u, cx, measurer, tagline)
 }
 
-/** Partes 1 y 2: la fisura que cruza la pantalla y los cinco cortes que se abren. */
-private fun DrawScope.drawCrack(t0: Float, close: Float, m: IntroModel, u: Float, cx: Float) {
+private val Waves = listOf(Triple(0f, 1.9f, 1f), Triple(0.13f, 1.5f, 0.75f))
+private val TearHalo = listOf(0.050f to 0.07f, 0.028f to 0.12f, 0.013f to 0.22f)
+
+/** La grieta: se abre a pantalla completa y luego se condensa en la marca. */
+private fun DrawScope.drawTear(t: Float, after: Float, m: IntroModel, u: Float, cx: Float, big: Float, heart: Offset) {
     val w = size.width
-    val cy = size.height * 0.5f
-    val ch = size.height * 1.03f
-    val cw = u * 1.2f
-    val run = easeOut(seg(t0, 0.12f, 0.72f))
-    val fis = min(1f, run * 4) * (1 - close)
-    if (fis > 0.01f) {
-        val p = Path()
-        var on = false
-        for (q in m.fissure) if (abs(q.y) <= 0.5f * run + 0.01f) {
-            if (on) p.lineTo(cx + q.x * u, cy + q.y * ch) else p.moveTo(cx + q.x * u, cy + q.y * ch)
-            on = true
-        }
-        drawPath(p, Gold.a(0.10f * fis), style = Stroke(u * 0.030f))
-        drawPath(p, Gold.a(0.25f * fis), style = Stroke(u * 0.012f))
-        drawPath(p, GoldWhite.a(0.95f * fis), style = Stroke(u * 0.004f))
-        if (run < 1f) for (s in floatArrayOf(-1f, 1f))
-            sparkle(cx, cy + s * 0.5f * run * ch, u * 0.02f, GoldWhite, 1 - run * 0.5f)
-    }
-    val br = easeOut(seg(t0, 0.70f, 1.15f)) * (1 - close)
+    val h = size.height
+    val con = easeInOut(seg(t, 2.15f, 2.95f))
+    val end = markCenter
+    val center = Offset(cx, h * 0.5f + (end.y - h * 0.5f) * con)
+    val mh = big + (mark - big) * con
+    val wide = 1.12f - 0.12f * con
+    val core = Offset(cx, center.y + RoverMark.HEART * mh)
+
+    val br = easeOut(seg(after, 0.05f, 0.40f)) * (1 - seg(t, 2.05f, 2.5f))
     if (br > 0.01f) for ((line, ph) in m.branches) {
         val k = clamp01(br * 1.3f - ph * 0.3f)
         val p = Path()
         line.forEachIndexed { i, q ->
-            if (i == 0) p.moveTo(cx, cy + q.y * ch) else p.lineTo(cx + q.x * k * w * 1.5f, cy + q.y * ch)
+            if (i == 0) p.moveTo(cx, h * 0.5f + q.y * big) else p.lineTo(cx + q.x * k * w * 1.6f, h * 0.5f + q.y * big)
         }
-        drawPath(p, Gold.a(0.55f * k), style = Stroke(u * 0.0028f))
+        drawPath(p, Gold.a(0.6f * k * br), style = Stroke(u * 0.0028f))
     }
-    Cuts.forEachIndexed { i, cut ->
-        val q = seg(t0, CutStart[i], CutStart[i] + 0.42f)
-        if (q <= 0f) return@forEachIndexed
-        // dos tirones: se rompe un poco y luego se abre de golpe
-        val base = if (q < 0.4f) 0.30f * easeOut(q / 0.4f) else 0.30f + 0.70f * easeOut((q - 0.4f) / 0.6f)
-        val open = base * (1 + 0.025f * sin(t0 * 22 + i)) * (1 - close)
-        if (open < 0.01f) return@forEachIndexed
-        cutGlow(cut, cx, cy, cw, ch, open, 1f)
-        val mid = Offset(cx, cy + cut.c * ch)
-        drawPath(
-            Path().apply { addCut(cut, cx, cy, cw, ch, open) },
-            Brush.radialGradient(
-                0f to GoldWhite, 0.35f to GoldLight, 0.75f to Gold, 1f to GoldDeep,
-                center = mid, radius = cw * (if (i == 2) 0.30f else 0.16f)
+    val gl = (1 - 0.55f * con) * clamp01(after * 9)
+    val pulse = 1 + 0.05f * sin(t * 9)
+    halo(core, mh * 0.30f * pulse, mh * 0.62f, gl)
+    halo(core, mh * 0.46f * pulse, mh * 0.14f, gl * 0.9f)
+
+    val ra = exp(-after * 1.7f) * clamp01(after * 12) + 0.55f * bell(t, 2.55f, 2.95f, 3.5f)
+    if (ra > 0.01f) for (r in m.rays) {
+        val len = u * r[1] * (0.5f + 1.1f * easeOut(clamp01(after * 1.5f)))
+        val tip = Offset(core.x + cos(r[0]) * len, core.y + sin(r[0]) * len)
+        drawLine(Brush.linearGradient(listOf(GoldLight.a(0.55f * ra * r[2]), Gold.a(0f)), core, tip), core, tip, u * 0.005f * r[2])
+    }
+
+    if (t < LAND) {
+        val path = RoverMark.path(center, mh) { y -> wide * gap(y, t) }
+        for ((lw, a) in TearHalo) drawPath(path, Ember.a(a * (1 - 0.3f * con)), style = Stroke(u * lw))
+        drawPath(path, Brush.radialGradient(
+            0f to GoldWhite, 0.28f to GoldLight, 0.62f to Gold, 1f to GoldDeep, center = core, radius = mh * 0.52f
+        ))
+        drawPath(path, GoldWhite.a(0.95f), style = Stroke(u * (0.0045f - 0.002f * con)))
+    }
+
+    // esquirlas del cielo
+    val f = seg(after, 0f, 1.25f)
+    if (f < 1f) for (s in m.shards) {
+        val e = easeOut(f)
+        val x = cx + s[0] * (0.02f + e * s[2]) * w * 1.15f
+        val y = h * 0.5f + s[1] * h * 0.9f + s[3] * e * u * 0.5f + f * f * u * 0.12f
+        val z = u * s[4] * (1 + f * 0.8f)
+        val an = s[5] + s[6] * f
+        val p = Path().apply {
+            moveTo(x + cos(an) * z * 2f, y + sin(an) * z * 2f)
+            lineTo(x + cos(an + 2.2f) * z * 0.9f, y + sin(an + 2.2f) * z * 0.9f)
+            lineTo(x + cos(an - 2.5f) * z * 1.1f, y + sin(an - 2.5f) * z * 1.1f)
+            close()
+        }
+        val al = (1 - f).pow(1.2f)
+        drawPath(p, (if (s[7] > 0.55f) Gold else Shadow).a(al * 0.9f))
+        drawPath(p, GoldLight.a(al), style = Stroke(u * 0.0018f))
+    }
+
+    val flash = exp(-after * 7f)
+    if (flash > 0.01f) drawRect(
+        Brush.radialGradient(
+            0f to GoldWhite.a(flash), 0.35f to GoldLight.a(0.75f * flash), 1f to Ember.a(0.25f * flash),
+            center = heart, radius = h * 0.75f
+        ), Offset(-u * 0.1f, -u * 0.1f), Size(w + u * 0.2f, h + u * 0.2f)
+    )
+
+    val mo = seg(t, BOOM + 0.05f, 4.4f)
+    if (mo > 0f && mo < 1f) for (q in m.motes) {
+        val d = easeOut(clamp01(mo * 1.3f - q[4] * 0.3f)) * u * q[1]
+        sparkle(
+            core.x + cos(q[0]) * d, core.y + sin(q[0]) * d * 1.3f - mo * u * 0.10f * q[2], u * 0.0042f * q[3],
+            if (q[2] > 0.6f) GoldWhite else Gold, (1 - mo) * clamp01(d / (u * 0.30f) - 0.35f)
+        )
+    }
+    val k = seg(t, 2.90f, 3.55f)
+    if (k > 0f && k < 1f) drawCircle(
+        GoldLight.a(0.5f * (1 - k) * (1 - k)), u * (0.30f + 0.55f * easeOut(k)), end, style = Stroke(u * 0.006f * (1 - k) + 1f)
+    )
+}
+
+private fun DrawScope.halo(c: Offset, rx: Float, ry: Float, a: Float) {
+    if (rx < 1f || ry < 1f || a <= 0.01f) return
+    translate(c.x, c.y) {
+        scale(1f, ry / rx, Offset.Zero) {
+            drawCircle(
+                Brush.radialGradient(
+                    0f to Ember.a(0.50f * a), 0.4f to Gold.a(0.24f * a), 1f to Gold.a(0f), center = Offset.Zero, radius = rx
+                ), rx, Offset.Zero
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalTextApi::class)
+private fun DrawScope.drawName(t: Float, u: Float, cx: Float, measurer: TextMeasurer, tagline: String) {
+    val name = seg(t, 2.95f, 3.65f)
+    if (name <= 0f) return
+    val fs = u * 0.17f
+    val base = markCenter.y + mark * 0.5f + u * 0.23f
+    val veil = Offset(cx, base - fs * 0.2f)
+    drawCircle(
+        Brush.radialGradient(listOf(Night.a(0.62f * name), Night.a(0f)), veil, u * 0.62f), u * 0.62f, veil
+    )
+    val lay = measurer.measure(
+        "ROVER", TextStyle(fontFamily = RoverSerif, fontWeight = FontWeight.Bold, fontSize = fs.toSp(), letterSpacing = 0.12.em)
+    )
+    val tw = lay.size.width - fs * 0.12f
+    val half = easeInOut(name) * (tw / 2 + fs * 0.2f)
+    val sh = -0.3f + 1.7f * seg(t, 3.25f, 4.05f)
+    clipRect(cx - half, base - fs * 1.3f, cx + half, base + fs * 0.5f) {
+        drawText(
+            lay, topLeft = Offset(cx - tw / 2, base - lay.firstBaseline), brush = Brush.linearGradient(
+                0f to Gold, clamp01(sh - 0.14f) to Gold, clamp01(sh) to GoldWhite, clamp01(sh + 0.14f) to Gold, 1f to Gold,
+                start = Offset.Zero, end = Offset(tw, fs)
             )
         )
-        // esquirlas que saltan al abrirse
-        val f = seg(t0, CutStart[i] + 0.15f, CutStart[i] + 0.85f)
-        if (f > 0f && f < 1f) {
-            val r = Lcg(400L + i * 17)
-            repeat(14) {
-                val dir = if (r.next() < 0.5f) -1f else 1f
-                val x = cx + dir * (0.03f + easeOut(f) * (0.10f + 0.38f * r.next())) * w
-                val y = cy + (cut.c + (r.next() * 2 - 1) * cut.hh) * ch + (r.next() * 2 - 1) * f * u * 0.12f + f * f * u * 0.08f
-                val z = u * (0.004f + 0.010f * r.next())
-                val an = r.next() * 6.28f + f * 6
-                drawPath(Path().apply {
-                    moveTo(x + cos(an) * z * 1.8f, y + sin(an) * z * 1.8f)
-                    lineTo(x + cos(an + 2.3f) * z * 0.7f, y + sin(an + 2.3f) * z * 0.7f)
-                    lineTo(x + cos(an - 2.3f) * z * 0.7f, y + sin(an - 2.3f) * z * 0.7f)
-                    close()
-                }, GoldLight.a((1 - f) * (1 - close)))
-            }
-        }
+    }
+    val sub = seg(t, 3.4f, 3.8f)
+    if (sub > 0f) {
+        val line = measurer.measure(tagline, TextStyle(fontFamily = RoverSans, fontSize = (u * 0.036f).toSp(), color = GoldLight))
+        drawText(line, topLeft = Offset(cx - line.size.width / 2f, base + u * 0.085f - line.firstBaseline), alpha = 0.85f * sub)
     }
 }

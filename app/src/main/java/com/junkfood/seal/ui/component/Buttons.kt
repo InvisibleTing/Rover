@@ -50,6 +50,7 @@ fun OutlinedButtonWithIcon(
     OutlinedButton(
         modifier = modifier,
         onClick = onClick,
+        shape = com.junkfood.seal.ui.rover.RoverCutSmall,
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor)
     )
@@ -77,6 +78,7 @@ fun TextButtonWithIcon(
     TextButton(
         modifier = modifier,
         onClick = onClick,
+        shape = com.junkfood.seal.ui.rover.RoverCutSmall,
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         colors = ButtonDefaults.textButtonColors(contentColor = contentColor)
     )
@@ -107,6 +109,7 @@ fun FilledTonalButtonWithIcon(
     FilledTonalButton(
         modifier = modifier,
         onClick = onClick,
+        shape = com.junkfood.seal.ui.rover.RoverCutSmall,
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         colors = colors
     )
@@ -134,6 +137,7 @@ fun FilledButtonWithIcon(
     Button(
         modifier = modifier,
         onClick = onClick,
+        shape = com.junkfood.seal.ui.rover.RoverCutSmall,
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         enabled = enabled
     )
