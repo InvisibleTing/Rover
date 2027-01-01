@@ -17,6 +17,12 @@ adb install -r -g "$(ls app/build/outputs/apk/debug/*x86_64*.apk | head -1)"
 adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow
 adb logcat -c
 adb shell am start -n $A -a android.intent.action.MAIN >/dev/null
+if [ "$1" = dia ]; then
+  sleep 45; t Cerrar 0 4; t "Modo día" 0 4; for i in 1 2 3; do shot 60-dia-$i; sleep 2; done; t Biblioteca 0 4; shot 61-biblioteca; t Cuentas 0 4; shot 62-cuentas; t Explorar 0 4; t Ajustes 0 4; shot 63-ajustes; back 3
+  adb shell settings put global animator_duration_scale 10; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; sleep 30; for i in 01 02 03 04 05 06 07 08 09 10 11 12; do shot 64-aterriza-$i; done; adb shell settings put global animator_duration_scale 1; sleep 8; t Cerrar 0 3; shot 65-dia; t "Modo noche" 0 4; shot 66-noche; t "Modo día" 0 4; shot 67-dia
+  adb shell monkey -p $P --throttle 150 --pct-syskeys 0 --pct-appswitch 0 --pct-rotation 0 --pct-flip 0 --pct-majornav 5 -s 4 600 2>&1 | grep -E "injected|CRASH|crash|NOT RESP" | head
+  adb logcat -d | grep -E "FATAL EXCEPTION|ANR in|RoverGlass" -A22 | grep -E "AndroidRuntime|ANR in|RoverGlass" | head -40; echo "== FIN"; exit 0
+fi
 if [ "$1" = fondo ]; then
   sleep 45; t Cerrar 0 4; for i in 1 2 3 4; do shot 50-explorar-$i; sleep 2; done
   compartir "$S/lento1.mp4" 6; t Descargar -1 9; t Descargar -1 6; shot 50b-cola; adb shell settings put global animator_duration_scale 10; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 1; [ $i -ge 8 ] && shot 50c-aterriza-$i; done; shot 50c-aterriza-a; shot 50c-aterriza-b; adb shell settings put global animator_duration_scale 1; sleep 20; t Cerrar 0 3

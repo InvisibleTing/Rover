@@ -331,7 +331,7 @@ fun skyFilter(): ColorFilter? {
     return ColorFilter.tint(MaterialTheme.colorScheme.primary, BlendMode.Color)
 }
 
-/** Fondo elegido en Tema (de día, siempre la nebulosa clara). [animated] lo deja moverse. [veil] = cuánto se cubre de abajo para que el texto se lea. */
+/** Fondo elegido en Tema (de día, en su versión clara). [animated] lo deja moverse. [veil] = cuánto se cubre de abajo para que el texto se lea. */
 @Composable
 fun RoverSky(modifier: Modifier = Modifier, veil: Float = 0.55f, animated: Boolean = false, content: @Composable () -> Unit) {
     val dark = LocalDarkTheme.current.isDarkTheme()
@@ -339,8 +339,8 @@ fun RoverSky(modifier: Modifier = Modifier, veil: Float = 0.55f, animated: Boole
     Box(modifier.fillMaxSize().background(bg)) {
         val source = remember { GlassSource() }
         Box(Modifier.fillMaxSize().glassSource(source).background(bg)) {
-            val rain = dark && RoverBackdrop.rain
-            if (rain) RainScene(animated && !RiftSpot.flying)
+            val rain = RoverBackdrop.rain
+            if (rain) RainScene(animated && !RiftSpot.flying, dark)
             else Image(
                 painterResource(if (dark) R.drawable.rover_nebula else R.drawable.rover_nebula_day), null,
                 contentScale = ContentScale.Crop, colorFilter = skyFilter(), modifier = Modifier.fillMaxSize()

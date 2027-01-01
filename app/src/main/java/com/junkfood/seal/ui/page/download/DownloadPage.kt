@@ -399,7 +399,7 @@ fun DownloadPageImpl(
                 }
 
                 // Con la escena de lluvia la grieta va arriba a la izquierda, para no tapar la figura
-                val aside = LocalDarkTheme.current.isDarkTheme() && RoverBackdrop.rain
+                val aside = RoverBackdrop.rain
                 Box(Modifier.fillMaxWidth().height(riftHeight)) {
                     val tall = if (aside) (riftHeight * 0.66f).coerceAtLeast(180.dp) else riftHeight
                     RiftButton(
