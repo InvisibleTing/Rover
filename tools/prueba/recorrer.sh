@@ -62,6 +62,15 @@ if [ "$1" = interfaz ]; then
 fi
 sleep 45; shot 02-inicio; t Cerrar 0 3; adb shell settings put global animator_duration_scale 10; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16; do shot 02b-intro-$i; sleep 2; done; sleep 20; adb shell settings put global animator_duration_scale 1; t Cerrar 0 3; shot 03-explorar
 [ "$1" = intro ] && { echo "== FIN"; exit 0; }
+if [ "$1" = audio ]; then
+  sleep 45; t Cerrar 0 4
+  for u in "https://www.tiktok.com/@lokunin0089b/video/7725519875988376884" "https://vt.tiktok.com/ZStekNV2q/"; do
+    compartir "$u" 8; t Descargar -1 30; adb shell uiautomator dump /sdcard/v.xml >/dev/null; adb shell cat /sdcard/v.xml | grep -o 'text="[^"]*"' | cut -c7-90 | tr '\n' ' ' | cut -c1-900; echo; t Descargar -1 60; shot 70-cola
+  done
+  adb shell ls -la /sdcard/Download/Rover; adb pull /sdcard/Download/Rover /tmp/bajados >/dev/null
+  find /tmp/bajados -type f -name "*.m*" | while read f; do echo "ARCHIVO $(basename "$f")"; python3 tools/prueba/pistas.py "$f"; done
+  adb logcat -d | grep -E "RoverQueue|RoverTikTok|FATAL" | cut -c1-260 | head -20; echo "== FIN"; exit 0
+fi
 if [ "$1" = tiktok ]; then
   echo "== TikTok con cookies guardadas"
   t Cuentas 0 4; t "Usar mis cuentas al descargar" 0 3; t TikTok 0 30; shot 03b-tiktok-web; back 4; back 2; shot 03c-cuentas; t Explorar 0 3

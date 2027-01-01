@@ -385,8 +385,10 @@ fun FormatPageImpl(
                 }
             }, actions = {
                 TextButton(onClick = {
+                    // Una calidad que es solo imagen saldría muda: se le suma el mejor sonido disponible
+                    val silent = formatList.isNotEmpty() && formatList.all { it.acodec == "none" }
                     onDownloadPressed(
-                        formatList,
+                        if (silent) formatList + audioOnlyFormats.take(1) else formatList,
                         if (isClippingVideo) listOf(VideoClip(videoClipDuration)) else emptyList(),
                         isSplittingVideo,
                         videoTitle,

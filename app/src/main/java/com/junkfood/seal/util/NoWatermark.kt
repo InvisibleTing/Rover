@@ -18,9 +18,9 @@ object NoWatermark {
         RegexOption.IGNORE_CASE
     )
 
-    /** Selector de yt-dlp: el mejor archivo sin marca de agua; si no existe, el mejor disponible. */
+    /** Selector de yt-dlp: primero imagen y sonido por separado (si el sitio los da así); si no, el mejor archivo sin marca de agua; si no existe, el mejor disponible. */
     const val FORMAT_SELECTOR =
-        "b[format_note!*=?watermark]/bv*[format_note!*=?watermark]+ba/b"
+        "bv*[format_note!*=?watermark]+ba/b[format_note!*=?watermark]/b"
 
     fun isWatermarkSite(url: String?): Boolean =
         !url.isNullOrBlank() && watermarkSites.containsMatchIn(url.trim())

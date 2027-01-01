@@ -195,7 +195,7 @@ object RoverTikTok {
 
         val formats = JSONArray()
         val seen = mutableSetOf<String>()
-        fun addFormat(fid: String, url: String?, w: Int, h: Int, codec: String?, tbr: Double?, note: String) {
+        fun addFormat(fid: String, url: String?, w: Int, h: Int, codec: String?, tbr: Double?, note: String, silent: Boolean = false) {
             if (url.isNullOrBlank() || !seen.add(url)) return
             formats.put(JSONObject().apply {
                 put("format_id", fid)
@@ -205,28 +205,54 @@ object RoverTikTok {
                 if (w > 0) put("width", w)
                 if (h > 0) put("height", h)
                 put("vcodec", if (codec?.contains("265") == true || codec?.contains("hev", true) == true) "h265" else "h264")
-                put("acodec", "aac")
+                put("acodec", if (silent) "none" else "aac")
                 tbr?.let { put("tbr", it) }
                 put("format_note", note)
                 put("http_headers", headers)
             })
         }
+        // En algunos videos ciertas calidades («dash») traen solo la imagen y el sonido va en otro archivo:
+        // se declara así para que yt-dlp baje las dos partes y las una.
+        val audios = video.optJSONArray("bitrateAudioInfo")
+        for (i in 0 until (audios?.length() ?: 0)) {
+            val a = audios?.optJSONObject(i) ?: continue
+            val urls = a.optJSONObject("UrlList") ?: continue
+            val url = listOf("MainUrl", "BackupUrl").map { urls.optString(it) }.firstOrNull { it.startsWith("http") } ?: continue
+            val rate = a.optDouble("Bitrate").takeIf { !it.isNaN() && it > 0 }?.div(1000)
+            formats.put(JSONObject().apply {
+                put("format_id", "nw-audio-$i")
+                put("url", url)
+                put("ext", "m4a")
+                put("protocol", "https")
+                put("vcodec", "none")
+                put("acodec", "aac")
+                rate?.let { put("abr", it); put("tbr", it) }
+                put("format_note", "sonido")
+                put("http_headers", headers)
+            })
+        }
+        val hasAudio = formats.length() > 0
         video.optJSONArray("bitrateInfo")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val b = arr.optJSONObject(i) ?: continue
                 val addr = b.optJSONObject("PlayAddr") ?: continue
+                val silent = b.optString("Format").equals("dash", true)
+                if (silent && !hasAudio) continue // sin el sonido aparte saldría mudo
                 val urls = addr.optJSONArray("UrlList") ?: continue
                 val url = (0 until urls.length()).map { urls.optString(it) }
                     .firstOrNull { it.startsWith("http") && ("/aweme/v1/play" in it) == plain }
                 addFormat(
                     "nw-${b.optString("GearName", i.toString())}", url,
                     addr.optInt("Width"), addr.optInt("Height"), b.optString("CodecType"),
-                    b.optDouble("Bitrate").takeIf { !it.isNaN() && it > 0 }?.div(1000), "sin marca de agua"
+                    b.optDouble("Bitrate").takeIf { !it.isNaN() && it > 0 }?.div(1000), "sin marca de agua",
+                    silent
                 )
             }
         }
-        if (!plain) addFormat("nw-play", video.optString("playAddr"), video.optInt("width"), video.optInt("height"), video.optString("codecType"), null, "sin marca de agua")
-        if (formats.length() == 0) { reasons += "$source: sin direcciones"; return null }
+        // playAddr suele repetir una de las anteriores; si no, también puede venir sin sonido
+        if (!plain) addFormat("nw-play", video.optString("playAddr"), video.optInt("width"), video.optInt("height"), video.optString("codecType"), null, "sin marca de agua", video.optString("format").equals("dash", true))
+        val hasVideo = (0 until formats.length()).any { formats.getJSONObject(it).optString("vcodec") != "none" }
+        if (!hasVideo) { reasons += "$source: sin direcciones"; return null }
 
         val desc = item.optString("desc").trim()
         val info = JSONObject().apply {
