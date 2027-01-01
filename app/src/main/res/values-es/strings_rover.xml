@@ -98,7 +98,7 @@
     <string name="rover_theme_night">Modo noche</string>
     <string name="rover_intro_tagline">Descarga lo que ves</string>
     <string name="rover_intro_sound_title">Sonido de entrada</string>
-    <string name="rover_intro_sound_desc">Vidrio que se rompe con la grieta. No suena si el teléfono está en silencio o vibración.</string>
+    <string name="rover_intro_sound_desc">Un boom grave cuando se abre la grieta. No suena si el teléfono está en silencio o vibración.</string>
     <string name="rover_queue_title">Descargas</string>
     <string name="rover_queue_added">Agregado a las descargas</string>
     <string name="rover_queue_duplicate">Ese video ya está en las descargas</string>

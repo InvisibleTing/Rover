@@ -98,7 +98,7 @@
     <string name="rover_theme_night">Night mode</string>
     <string name="rover_intro_tagline">Save what you watch</string>
     <string name="rover_intro_sound_title">Intro sound</string>
-    <string name="rover_intro_sound_desc">Breaking glass as the crack opens. Stays quiet when the phone is on silent or vibrate.</string>
+    <string name="rover_intro_sound_desc">A deep boom when the rift opens. Silent when your phone is on silent or vibrate.</string>
     <string name="rover_queue_title">Downloads</string>
     <string name="rover_queue_added">Added to downloads</string>
     <string name="rover_queue_duplicate">That video is already in downloads</string>
