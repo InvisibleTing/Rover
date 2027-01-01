@@ -142,6 +142,7 @@ internal fun Modifier.glassLayer(
             val path = outline()
             if (lens != null && Build.VERSION.SDK_INT >= 33 && RoverGlass.active) {
                 source.version
+                RoverBackdrop.frame // con el fondo en movimiento, el cristal lo sigue
                 runCatching { lens.draw(this, source, at - source.origin, path, cut.toPx(), topOnly) }.onFailure(RoverGlass::fail)
             }
             drawPath(path, fill)

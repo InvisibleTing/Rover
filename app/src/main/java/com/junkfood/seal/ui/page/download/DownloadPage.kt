@@ -348,7 +348,7 @@ fun DownloadPageImpl(
     val fetching = downloaderState is Downloader.State.FetchingInfo
     val target = viewState.url.ifBlank { clipboardUrl }
 
-    RoverSky(veil = if (queue.isEmpty()) 0.56f else 0.44f) {
+    RoverSky(veil = if (queue.isEmpty()) 0.56f else 0.44f, animated = true) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // La grieta ocupa lo que deja libre el resto; con descargas en curso cede sitio
             val room = maxHeight * if (queue.isEmpty()) 0.44f else 0.33f

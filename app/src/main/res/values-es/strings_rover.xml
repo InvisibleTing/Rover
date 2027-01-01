@@ -202,4 +202,9 @@
     <string name="rover_guide_4">Para videos privados o con restricción de edad, entra a tu cuenta en Cuentas.</string>
     <string name="rover_guide_5">Para que no se corten las descargas, quita el ahorro de batería a Rover en Ajustes.</string>
     <string name="rover_prefer">Dar prioridad a</string>
+    <string name="rover_backdrop_title">Fondo de noche</string>
+    <string name="rover_backdrop_desc">El de día no cambia. La lluvia se detiene sola con el ahorro de batería.</string>
+    <string name="rover_backdrop_rain">Lluvia</string>
+    <string name="rover_backdrop_still">Lluvia quieta</string>
+    <string name="rover_backdrop_nebula">Nebulosa</string>
 </resources>

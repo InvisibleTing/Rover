@@ -1,5 +1,7 @@
 package com.junkfood.seal.ui.page.settings.appearance
 
+import com.junkfood.seal.ui.rover.RoverTab
+import com.junkfood.seal.ui.rover.RoverBackdrop
 import com.junkfood.seal.ui.rover.RoverGlass
 import androidx.compose.material.icons.outlined.AutoAwesome
 import android.os.Build
@@ -205,6 +207,23 @@ fun AppearancePreferences(
                         onClick = {
                             PreferenceUtil.switchDynamicColor()
                         })
+                }
+                androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(
+                        stringResource(R.string.rover_backdrop_title), style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                    Text(
+                        stringResource(R.string.rover_backdrop_desc), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                    androidx.compose.foundation.layout.Row {
+                        for ((mode, label) in listOf(
+                            RoverBackdrop.RAIN to R.string.rover_backdrop_rain,
+                            RoverBackdrop.RAIN_STILL to R.string.rover_backdrop_still,
+                            RoverBackdrop.NEBULA to R.string.rover_backdrop_nebula
+                        )) RoverTab(stringResource(label), RoverBackdrop.mode == mode, { RoverBackdrop.mode = mode })
+                    }
                 }
                 if (RoverGlass.supported) PreferenceSwitch(
                     title = stringResource(id = R.string.rover_glass_title),

@@ -200,4 +200,9 @@
     <string name="rover_guide_4">For private or age-restricted videos, sign in under Accounts.</string>
     <string name="rover_guide_5">To keep downloads from stopping, lift battery saving for Rover in Settings.</string>
     <string name="rover_prefer">Give priority to</string>
+    <string name="rover_backdrop_title">Night background</string>
+    <string name="rover_backdrop_desc">Day mode stays the same. The rain stops by itself in battery saver.</string>
+    <string name="rover_backdrop_rain">Rain</string>
+    <string name="rover_backdrop_still">Still rain</string>
+    <string name="rover_backdrop_nebula">Nebula</string>
 </resources>
