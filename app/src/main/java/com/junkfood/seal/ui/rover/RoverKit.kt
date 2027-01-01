@@ -340,7 +340,11 @@ fun RoverSky(modifier: Modifier = Modifier, veil: Float = 0.55f, animated: Boole
         val source = remember { GlassSource() }
         Box(Modifier.fillMaxSize().glassSource(source).background(bg)) {
             val rain = RoverBackdrop.rain
-            if (rain) RainScene(animated && !RiftSpot.flying, dark)
+            if (rain) {
+                RainScene(animated && !RiftSpot.flying, dark)
+                // En las pantallas con texto sobre la escena, un velo parejo para que se lea
+                if (!animated) Box(Modifier.fillMaxSize().background(bg.copy(alpha = if (dark) 0.30f else 0.55f)))
+            }
             else Image(
                 painterResource(if (dark) R.drawable.rover_nebula else R.drawable.rover_nebula_day), null,
                 contentScale = ContentScale.Crop, colorFilter = skyFilter(), modifier = Modifier.fillMaxSize()
