@@ -1,0 +1,8 @@
+name: prueba
+on: { push: { branches: [prueba-tiktok] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -q ffmpeg >/dev/null; python3 prueba.py
