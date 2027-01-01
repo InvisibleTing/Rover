@@ -10,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -64,7 +65,7 @@ object RoverBackdrop {
 internal fun RainScene(animated: Boolean) {
     Image(
         painterResource(R.drawable.rover_rain_still), null,
-        contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
+        contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize()
     )
     val context = LocalContext.current.applicationContext
     val saving = remember { (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true }
@@ -103,12 +104,12 @@ private fun RainVideo(context: Context) {
             player.release()
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
-        // Cubre la pantalla igual que la imagen: el video mide 1 x 2
-        val w = max(maxWidth, maxHeight / 2)
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.TopCenter) {
+        // Cubre la pantalla igual que la imagen: el video mide 864 x 1920
+        val w = max(maxWidth, maxHeight * 0.45f)
         AndroidView(
             factory = { TextureView(it).apply { isOpaque = false }.also(player::setVideoTextureView) },
-            modifier = Modifier.requiredSize(w, w * 2).alpha(if (visible) 1f else 0f)
+            modifier = Modifier.wrapContentSize(Alignment.TopCenter, unbounded = true).requiredSize(w, w / 0.45f).alpha(if (visible) 1f else 0f)
         )
     }
 }

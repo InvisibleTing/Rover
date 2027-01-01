@@ -1,5 +1,6 @@
 package com.junkfood.seal.ui.page.download
 
+import com.junkfood.seal.ui.rover.RoverBackdrop
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -397,18 +398,27 @@ fun DownloadPageImpl(
                     }) { Icon(Icons.Outlined.Tune, stringResource(R.string.settings)) }
                 }
 
-                RiftButton(
-                    ready = target.isNotBlank(), busy = fetching,
-                    label = stringResource(R.string.rover_download),
-                    onClick = {
-                        view.slightHapticFeedback()
-                        if (!fetching) onRift()
-                    },
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .fillMaxWidth(0.72f)
-                        .height(riftHeight)
-                )
+                // Con la escena de lluvia la grieta va arriba a la izquierda, para no tapar la figura
+                val aside = LocalDarkTheme.current.isDarkTheme() && RoverBackdrop.rain
+                Box(Modifier.fillMaxWidth().height(riftHeight)) {
+                    val tall = if (aside) (riftHeight * 0.66f).coerceAtLeast(180.dp) else riftHeight
+                    RiftButton(
+                        ready = target.isNotBlank(), busy = fetching,
+                        label = stringResource(R.string.rover_download),
+                        onClick = {
+                            view.slightHapticFeedback()
+                            if (!fetching) onRift()
+                        },
+                        modifier = if (aside) Modifier
+                            .align(Alignment.TopStart)
+                            .padding(start = 10.dp)
+                            .size(tall * 0.46f, tall)
+                        else Modifier
+                            .align(Alignment.Center)
+                            .fillMaxWidth(0.72f)
+                            .height(tall)
+                    )
+                }
 
                 RiftStatus(target, copied = viewState.url.isBlank(), fetching = fetching, onCancel = onCancel)
 

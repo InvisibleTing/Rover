@@ -19,6 +19,7 @@ adb logcat -c
 adb shell am start -n $A -a android.intent.action.MAIN >/dev/null
 if [ "$1" = fondo ]; then
   sleep 45; t Cerrar 0 4; for i in 1 2 3 4; do shot 50-explorar-$i; sleep 2; done
+  compartir "$S/lento1.mp4" 6; t Descargar -1 9; t Descargar -1 6; shot 50b-cola; adb shell settings put global animator_duration_scale 10; adb shell am force-stop $P; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 1; [ $i -ge 8 ] && shot 50c-aterriza-$i; done; shot 50c-aterriza-a; shot 50c-aterriza-b; adb shell settings put global animator_duration_scale 1; sleep 20; t Cerrar 0 3
   t Cuentas 0 4; shot 51-cuentas; t Explorar 0 4; shot 52-vuelta; t Ajustes 0 4; shot 53-ajustes; t Tema 0 4; adb shell input swipe 360 1300 360 900 400; sleep 2; shot 54-tema; t Nebulosa 0 3; back 2; back 3; shot 55-nebulosa
   t Ajustes 0 4; t Tema 0 4; adb shell input swipe 360 1300 360 900 400; sleep 2; t Lluvia 0 3; back 2; back 4; shot 56-lluvia
   adb shell input keyevent HOME; sleep 3; adb shell am start -n $A -a android.intent.action.MAIN >/dev/null; sleep 12; t Cerrar 0 3; shot 57-regreso; t "Modo día" 0 3; shot 58-dia; t "Modo noche" 0 4; shot 59-noche
